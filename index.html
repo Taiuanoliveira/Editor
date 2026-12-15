@@ -2219,33 +2219,38 @@ return {
         function kSeek(t) { const S = KP.S; if (!S) return; t = Math.max(0, Math.min(S.total, t)); const was = KP.playing; if (was) kPause(); KP.t = t; kRender(t); if (was) kPlay(); }
         // ---- gravação ----
         async function kRecordFast(S, st) { return false; }
-        async function kRecordRealtime(S, st) {
-            const { sc, W, H, abuf, off, cues, total } = S, v = S.v, scale = Math.max(.5,Math.min(1.5,Number(S.exportScale)||1));
+        async function kRecordRealtime(S, st, renderOptions = {}) {
+            const { sc, W, H, abuf, off, cues, total } = S, v = S.v, scale = Math.max(.5,Math.min(2,Number(renderOptions.scale ?? S.exportScale)||1)), fps = Math.max(12,Math.min(60,Number(renderOptions.fps)||30));
             const targetCanvas = scale===1 ? $('anim-canvas') : document.createElement('canvas');
             if(scale!==1){targetCanvas.width=Math.round(W*scale);targetCanvas.height=Math.round(H*scale);}
             const ctx = targetCanvas.getContext('2d'); if(scale!==1)ctx.setTransform(scale,0,0,scale,0,0);
             let actx = null, dest = null, rec = null, mime = '', chunks = [];
             try {
                 if (cues.length || abuf) { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); try { await Promise.race([actx.resume(), sleep(2500)]); } catch (e) {} dest = actx.createMediaStreamDestination(); const keep = actx.createOscillator(), kg = actx.createGain(); kg.gain.value = 0.0001; keep.connect(kg); kg.connect(dest); keep.start(); actx.__fx = kVol().fx; }
-                const stream = targetCanvas.captureStream(30);
+                const stream = targetCanvas.captureStream(fps);
                 if (dest) dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
-                const opts = dest ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+                const candidates = dest ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+                const preferred = renderOptions.format || 'auto';
+                const opts = preferred === 'webm' ? candidates.filter(m => m.includes('webm')) : preferred === 'mp4' ? candidates.filter(m => m.includes('mp4')) : candidates;
                 mime = window.MediaRecorder ? opts.find(m => MediaRecorder.isTypeSupported(m)) : '';
-                if (!mime) throw new Error('este navegador não grava vídeo — use o Chrome');
-                rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: scale>1?12e6:scale<1?4e6:6e6 }); rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+                if (!mime) throw new Error(preferred === 'mp4' ? 'MP4 não é suportado pelo MediaRecorder deste navegador. Escolha Automático ou WebM.' : 'este navegador não grava vídeo — use um navegador compatível');
+                const bitrate = Math.round((Number(renderOptions.bitrateMbps)|| (scale>1?12:scale<1?4:6))*1e6);
+                rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate }); rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
                 S.failed = null; kDrawFrame(ctx, S, 0, false);
                 await Promise.race([new Promise(r => { rec.onstart = r; rec.start(); }), sleep(2500)]);
                 const t0 = performance.now();
                 if (actx) { const base = actx.currentTime + 0.05; cues.forEach(q => playCue(actx, dest, q.s, base + Math.max(0, q.t + off))); if (abuf) { const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = abuf; g.gain.value = kVol().voice; src.connect(g); g.connect(actx.destination); g.connect(dest); src.start(base); } }
-                await new Promise(res => { const step = () => { const t = (performance.now() - t0) / 1000; kDrawFrame(ctx, S, t, false); st.textContent = 'Gravando em ' + S.quality.toUpperCase() + (scale>1?' ('+scale+'×)':'') + '… ' + Math.min(t, total).toFixed(1) + 's / ' + total.toFixed(1) + 's · não bloqueie a tela'; (t < total && !S.failed) ? requestAnimationFrame(step) : res(); }; step(); });
+                await new Promise(res => { const step = () => { const t = (performance.now() - t0) / 1000; kDrawFrame(ctx, S, t, false); const progress = Math.min(1,t/total); st.textContent = 'Gravando em ' + S.quality.toUpperCase() + ' · ' + fps + ' FPS' + (scale!==1?' ('+scale+'×)':'') + '… ' + Math.min(t, total).toFixed(1) + 's / ' + total.toFixed(1) + 's · não bloqueie a tela'; if (typeof renderOptions.onProgress === 'function') renderOptions.onProgress(Math.min(.95, progress*.95), t, total); (t < total && !S.failed) ? requestAnimationFrame(step) : res(); }; step(); });
                 if (S.failed) throw new Error('erro na animação: ' + (S.failed.message || S.failed));
                 await Promise.race([new Promise(r => { rec.onstop = r; rec.stop(); }), sleep(6000)]);
                 let vb = new Blob(chunks, { type: mime.split(';')[0] }); if (!vb.size) throw new Error('a gravação saiu vazia. Tente de novo ou sem som.');
                 st.textContent = 'Finalizando o arquivo (corrigindo a duração para WhatsApp, Shorts e CapCut)…';
                 const fin = await finalizeVideo(vb, mime, false); vb = fin.blob;
-                downloadBlob(vb, `${brandSlug()}_cena_${v ? 'vertical' : '16x9'}.${fin.ext}`);
+                const filename = renderOptions.filename ? `${renderOptions.filename}.${fin.ext}` : `${brandSlug()}_cena_${v ? 'vertical' : '16x9'}.${fin.ext}`;
+                downloadBlob(vb, filename);
                 const dur = await videoDuration(vb);
                 st.textContent = '✓ Vídeo baixado (' + fin.ext.toUpperCase() + (dest ? ', com som' : '') + (fin.fixed ? ', duração corrigida' : '') + '). Duração do arquivo: ' + (isFinite(dur) ? dur.toFixed(1) : '?') + ' s (esperado ' + total.toFixed(1) + ' s).' + (fin.fixed ? '' : ' ⚠ Não consegui corrigir o cabeçalho (' + (fin.err || 'sem motivo') + ').');
+                return {blob:vb, ext:fin.ext, mime, duration:dur, expectedDuration:total, fixed:!!fin.fixed, bytes:vb.size, hasAudio:!!dest};
             } finally { if (actx) try { actx.close(); } catch (e) {} }
         }
         async function playScene(record) {
@@ -3414,5 +3419,47 @@ load();buildControls();controls(activeGrade(0));renderKeys();drawFrame();$('aste
 })();
 </script>
 
+<section id="aster-render-center" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 border-t border-aster-border">
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-4"><div><p class="text-[10px] tracking-[.28em] uppercase text-gray-500">Etapa 10 · Central de renderização</p><h2 class="font-serif text-3xl text-white">Central de renderização e exportação</h2><p class="text-xs text-gray-400 mt-1">Fila local de renderização do Código K, monitoramento de progresso e histórico deste navegador.</p></div><span id="aster-render-capability" class="text-[10px] text-gray-400 border border-aster-border rounded px-2 py-1">Verificando codecs…</span></div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+    <div class="lg:col-span-1 rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3">
+      <h3 class="text-sm font-semibold text-white">Novo trabalho · Código K</h3>
+      <p class="text-[10px] text-gray-400">A exportação usa a cena ativa do Modelo K. O navegador precisa permanecer aberto e a tela ativa durante a gravação.</p>
+      <label class="block text-[11px] text-gray-300">Formato<select id="aster-render-format" class="mt-1 w-full bg-black border border-aster-border rounded px-2 py-2 text-xs"><option value="auto">Automático (melhor suportado)</option><option value="webm">WebM</option><option value="mp4">MP4 (se suportado)</option></select></label>
+      <label class="block text-[11px] text-gray-300">Qualidade de renderização<select id="aster-render-quality" class="mt-1 w-full bg-black border border-aster-border rounded px-2 py-2 text-xs"><option value="basic">Básica · 0,75×</option><option value="medium">Média · 1×</option><option value="high" selected>Superior · 1×</option><option value="ultra">Ultra · até 1,5×</option></select></label>
+      <div class="grid grid-cols-2 gap-2"><label class="block text-[11px] text-gray-300">FPS<select id="aster-render-fps" class="mt-1 w-full bg-black border border-aster-border rounded px-2 py-2 text-xs"><option>24</option><option selected>30</option><option>60</option></select></label><label class="block text-[11px] text-gray-300">Escala<select id="aster-render-scale" class="mt-1 w-full bg-black border border-aster-border rounded px-2 py-2 text-xs"><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2× (alto uso de memória)</option></select></label></div>
+      <label class="block text-[11px] text-gray-300">Taxa de bits<select id="aster-render-bitrate" class="mt-1 w-full bg-black border border-aster-border rounded px-2 py-2 text-xs"><option value="4">4 Mbps · econômico</option><option value="6" selected>6 Mbps · equilibrado</option><option value="12">12 Mbps · alto</option><option value="20">20 Mbps · muito alto</option></select></label>
+      <div class="flex gap-2"><button id="aster-render-preview" class="flex-1 rounded border border-aster-border px-3 py-2 text-xs text-white">Prévia do K</button><button id="aster-render-add" class="flex-1 rounded bg-white text-black px-3 py-2 text-xs font-semibold">Adicionar à fila</button></div>
+      <p id="aster-render-status" class="text-[10px] text-gray-400 min-h-8" aria-live="polite">Aguardando trabalho. Selecione o Modelo K e prepare a animação antes de adicionar à fila.</p>
+    </div>
+    <div class="lg:col-span-2 rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">Fila de renderização</h3><span id="aster-render-count" class="text-[10px] text-gray-400">0 trabalhos</span></div>
+      <div id="aster-render-active" class="hidden rounded-lg border border-emerald-900/70 bg-black/40 p-3"><div class="flex justify-between gap-2 text-xs"><strong id="aster-render-active-name" class="text-white">Renderizando…</strong><span id="aster-render-active-pct" class="text-emerald-200 tabular-nums">0%</span></div><div class="h-2 bg-gray-800 rounded-full overflow-hidden mt-2"><div id="aster-render-progress" class="h-full bg-emerald-400" style="width:0%"></div></div><p id="aster-render-active-detail" class="text-[10px] text-gray-400 mt-2">Preparando motor…</p></div>
+      <div id="aster-render-queue" class="space-y-2 max-h-72 overflow-y-auto"><p class="text-[11px] text-gray-500">A fila está vazia.</p></div>
+      <div class="border-t border-aster-border pt-3"><div class="flex items-center justify-between gap-2"><h4 class="text-xs font-semibold text-white">Histórico recente</h4><button id="aster-render-clear-history" class="text-[10px] text-gray-400 underline">Limpar histórico</button></div><div id="aster-render-history" class="space-y-1 mt-2 max-h-32 overflow-y-auto"><p class="text-[10px] text-gray-500">Nenhum trabalho concluído.</p></div></div>
+    </div>
+  </div>
+  <div class="mt-3 rounded-lg border border-amber-900/50 p-3"><p class="text-[10px] text-amber-100">Limitações conhecidas: esta central coordena a renderização do Código K no navegador atual. Não há renderização em servidor, continuidade após fechar a página, MP4 universal ou estimativa de tempo garantida. A fila e o histórico são locais; os vídeos são baixados ao concluir.</p></div>
+</section>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), STORE='aster.render.center.v1';
+const jobs=[]; let running=false, history=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>new Date().toLocaleString();
+function load(){try{history=JSON.parse(localStorage.getItem(STORE)||'[]').slice(0,30)}catch(_){history=[]}renderHistory()}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(history.slice(0,30)))}catch(_){$('aster-render-status').textContent='Histórico não persistido: armazenamento local indisponível ou cheio.'}}
+function renderHistory(){const el=$('aster-render-history');el.innerHTML=history.length?history.map(x=>`<div class="flex justify-between gap-2 text-[10px] border-b border-aster-border/60 py-1"><span class="text-gray-300">${esc(x.name)}</span><span class="text-gray-500">${esc(x.state)} · ${esc(x.when)}${x.bytes?' · '+(x.bytes/1048576).toFixed(1)+' MB':''}</span></div>`).join(''):'<p class="text-[10px] text-gray-500">Nenhum trabalho concluído.</p>'}
+function renderQueue(){const el=$('aster-render-queue');$('aster-render-count').textContent=jobs.length+' trabalhos';el.innerHTML=jobs.length?jobs.map(j=>`<div class="flex items-center justify-between gap-2 rounded border border-aster-border p-2"><div class="min-w-0"><p class="text-[11px] text-white truncate">${esc(j.name)}</p><p class="text-[10px] text-gray-500">${esc(j.state)}${j.error?' · '+esc(j.error):''}</p></div><div class="flex gap-2 shrink-0">${j.state==='queued'?`<button data-remove="${j.id}" class="text-[10px] text-red-300">Remover</button>`:''}</div></div>`).join(''):'<p class="text-[11px] text-gray-500">A fila está vazia.</p>';el.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const i=jobs.findIndex(x=>x.id===b.dataset.remove);if(i>=0&&jobs[i].state==='queued')jobs.splice(i,1);renderQueue()})}
+function setProgress(j,p,detail){const pct=Math.max(0,Math.min(100,Math.round(p*100)));$('aster-render-active-pct').textContent=pct+'%';$('aster-render-progress').style.width=pct+'%';$('aster-render-active-detail').textContent=detail||'Renderizando…';j.progress=pct}
+function add(){if(typeof kPrepare!=='function'||typeof kRecordRealtime!=='function'){return $('aster-render-status').textContent='Motor do Código K indisponível nesta sessão.'}if($('form-model-k')?.classList.contains('hidden'))return $('aster-render-status').textContent='Selecione o Modelo K antes de adicionar uma renderização.';const job={id:(crypto.randomUUID?.()||String(Date.now())+Math.random()),name:'Código K · '+now(),state:'queued',options:{format:$('aster-render-format').value,quality:$('aster-render-quality').value,fps:+$('aster-render-fps').value,scale:+$('aster-render-scale').value,bitrateMbps:+$('aster-render-bitrate').value}};jobs.push(job);renderQueue();$('aster-render-status').textContent='Trabalho adicionado à fila.';runNext()}
+async function runNext(){if(running)return;const job=jobs.find(x=>x.state==='queued');if(!job)return;running=true;job.state='running';renderQueue();$('aster-render-active').classList.remove('hidden');$('aster-render-active-name').textContent=job.name;setProgress(job,0,'Preparando a cena e os recursos…');try{if(typeof kPrepare!=='function'||typeof kRecordRealtime!=='function')throw Error('Motor de renderização do Código K não está disponível.');const S=await kPrepare();const quality=job.options.quality;S.quality=quality==='basic'?'low':quality==='medium'?'medium':quality==='ultra'?'ultra':'high';S.exportScale=job.options.scale;const cv=$('anim-canvas');cv.width=S.W;cv.height=S.H;cv.classList.remove('hidden');const result=await kRecordRealtime(S,$('aster-render-status'),{...job.options,filename:'editor-grafico-'+Date.now(),onProgress:(p,t,total)=>setProgress(job,p,`Quadro temporal ${t.toFixed(1)}s / ${total.toFixed(1)}s · ${job.options.fps} FPS`) });job.state='completed';job.bytes=result?.bytes||0;job.duration=result?.duration||0;job.ext=result?.ext||'';history.unshift({name:job.name,state:'Concluído',when:now(),bytes:job.bytes,duration:job.duration,ext:job.ext});$('aster-render-status').textContent='Renderização concluída. O arquivo foi enviado para download.';setProgress(job,1,'Arquivo finalizado e download iniciado.');}catch(e){job.state='failed';job.error=e?.message||String(e);history.unshift({name:job.name,state:'Falhou',when:now(),error:job.error});$('aster-render-status').textContent='Falha na renderização: '+job.error;setProgress(job,job.progress/100,'Falha: '+job.error)}finally{save();renderHistory();renderQueue();running=false;setTimeout(()=>{$('aster-render-active').classList.add('hidden');runNext()},700)}}
+$('aster-render-add').addEventListener('click',add);$('aster-render-preview').addEventListener('click',()=>{if($('form-model-k')?.classList.contains('hidden'))return $('aster-render-status').textContent='Selecione o Modelo K para abrir a prévia.';if(typeof kOpen==='function')kOpen(false);else $('aster-render-status').textContent='Prévia do Código K indisponível.'});$('aster-render-clear-history').addEventListener('click',()=>{history=[];save();renderHistory()});
+const canType=m=>!!(window.MediaRecorder&&typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(m));const canMp4=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/mp4'].some(canType),canWebm=['video/webm;codecs=vp9,opus','video/webm;codecs=vp9','video/webm;codecs=vp8,opus','video/webm'].some(canType);const supported=[...(canMp4?['MP4']:[]),...(canWebm?['WebM']:[])];$('aster-render-capability').textContent='Formatos detectados: '+(supported.join(' / ')||'nenhum MediaRecorder');$('aster-render-format').querySelector('option[value="mp4"]').disabled=!canMp4;$('aster-render-format').querySelector('option[value="webm"]').disabled=!canWebm;
+load();renderQueue();
+window.AsterRenderCenter=Object.freeze({version:'1.0.0',get queue(){return jobs.map(({options,...j})=>({...j}))},get history(){return history.map(x=>({...x}))},add,run:runNext});
+})();
+</script>
 </body>
 </html>
