@@ -2205,7 +2205,7 @@ return {
             // A prévia usa um buffer menor em aparelhos móveis; exportação continua em resolução integral.
             const isMobilePreview = options.preview && (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent));
             const memory = Number(navigator.deviceMemory || 4), cores = Number(navigator.hardwareConcurrency || 4);
-            const previewScale = options.preview ? (isMobilePreview || memory <= 4 || cores <= 4 ? 0.5 : 0.67) : 1;
+            const previewScale = options.preview ? (isMobilePreview || memory <= 4 || cores <= 4 ? 0.33 : 0.5) : 1;
             const renderW = Math.max(2, Math.round(W * previewScale)), renderH = Math.max(2, Math.round(H * previewScale));
             if (!code) throw new Error('a caixa de código está vazia. Toque em "Colar código".');
             if (code.length > 256000) throw new Error('o código excede o limite de 256 KB para esta execução. Divida a cena em módulos menores.');
@@ -2219,15 +2219,19 @@ return {
             const abuf = K_AUDIO ? K_AUDIO.buf : null, off = numOr($('input-k-offset').value, 0), fo = { mode: $('input-k-follow').value, when: $('input-k-when').value, text: '' };
             fo.text = fo.mode === 'yt' ? 'Inscreva-se no canal ' + brandName() : 'Siga ' + (curBrand().handle || '');
             const subs = $('toggle-k-subs').checked ? parseTranscript($('input-k-subs').value) : [];
-            return { sc, T, sandbox, W, H, renderW, renderH, previewScale, v, abuf, off, fo, subs, cues: $('toggle-k-sound').checked ? (sc.sounds || []) : [], subStyle: $('input-k-substyle').value, subPos: $('input-k-subpos').value, total: Math.max(sc.duration + Math.max(off, 0), abuf ? abuf.duration : 0) + 0.4, bg: $('anim-bg').value, quality, exportProfile, exportScale: exportProfile.renderScale, fc: 0, failed: null, uses3D: false, rendering: false, pendingRender: null, renderTask: null };
+            return { sc, T, sandbox, W, H, renderW, renderH, previewScale, v, abuf, off, fo, subs, cues: $('toggle-k-sound').checked ? (sc.sounds || []) : [], subStyle: $('input-k-substyle').value, subPos: $('input-k-subpos').value, total: Math.max(sc.duration + Math.max(off, 0), abuf ? abuf.duration : 0) + 0.4, bg: $('anim-bg').value, quality, exportProfile, exportScale: exportProfile.renderScale, fc: 0, failed: null, uses3D: false, engine3DInitialized: false, rendering: false, pendingRender: null, renderTask: null };
         }
-        function applyKEngineCommands(commands) {
-            const engine=window.Aster3D;if(!engine||!Array.isArray(commands))return;
+        function applyKEngineCommands(commands, S) {
+            const engine=window.Aster3D;if(!engine||!Array.isArray(commands)||!commands.length)return;
+            // O canvas WebGL também serve à demonstração independente do editor.
+            // Ao receber comandos de uma cena K, removemos os objetos de demonstração
+            // para que cubo/esfera/plano padrão não sejam inseridos no vídeo do usuário.
+            if(S && !S.engine3DInitialized){engine.clearObjects?.();S.engine3DInitialized=true;}
             for(const item of commands.slice(0,64)){const a=Array.isArray(item.args)?item.args:[];try{if(item.method==='add'&&['cube','sphere','plane'].includes(a[0]))engine.add(a[0]);else if(item.method==='setMaterial'&&typeof engine.setMaterial==='function')engine.setMaterial(a[0],a[1]||{});else if(item.method==='setLight'&&typeof engine.setLight==='function')engine.setLight(a[0]);else if(item.method==='setMorph'&&typeof engine.setMorph==='function')engine.setMorph(a[0]);else if(item.method==='play')engine.play();else if(item.method==='pause')engine.pause()}catch(e){throw new Error('Falha ao aplicar comando do motor 3D ('+item.method+'): '+(e.message||e))}}
         }
         function drawK3DComposite(ctx, W, H, time, exportFrame = false) {
             const engine=window.Aster3D, canvas=document.getElementById('phase2-3d-canvas');
-            if(!engine||!canvas||typeof engine.render!=='function')return false;
+            if(!engine||!canvas||typeof engine.render!=='function'||!(engine.scene?.objects?.length))return false;
             try {
                 // A resolução ampliada só é necessária durante a exportação.
                 // A prévia preserva o tamanho normal do canvas WebGL para evitar pressão de GPU.
@@ -2249,7 +2253,7 @@ return {
             const ts = Math.max(0, Math.min(t - S.off, sc.duration));
             const frame = await S.sandbox.render(ts);
             if (frame.commands.length) S.uses3D = true;
-            if (S.uses3D) applyKEngineCommands(frame.commands);
+            if (S.uses3D) applyKEngineCommands(frame.commands, S);
             try { ctx.drawImage(frame.bitmap,0,0,W,H); } finally { frame.bitmap.close?.(); }
             if (S.uses3D) drawK3DComposite(ctx,W,H,ts,!preview);
             drawSubs(ctx, W, H, t, S);
@@ -2302,7 +2306,18 @@ return {
         function kPlay() {
             const S = KP.S; if (!S || KP.playing) return; if (KP.t >= S.total - 0.05) KP.t = 0;
             KP.playing = true; KP.from = KP.t; KP.wall = performance.now(); kAudioStart(KP.t); $('k-pp').textContent = '⏸ Pausar';
-            const step = async () => { if (!KP.playing) return; const t = KP.from + (performance.now() - KP.wall) / 1000; KP.t = Math.min(t, S.total); await kRender(KP.t); if (t >= S.total) { kPause(); return; } KP.raf = requestAnimationFrame(step); };
+            // Prévia orientada por quadros: em aparelhos lentos, o relógio real fazia
+            // a linha do tempo saltar vários segundos enquanto o Worker desenhava.
+            // Avançamos somente depois de cada quadro concluído, preservando a animação
+            // inteira mesmo que a reprodução fique mais lenta que o tempo real.
+            const step = async () => {
+                if (!KP.playing) return;
+                const frameStep = Math.max(1/30, Math.min(1, (KP.ms || 100) / 1000));
+                KP.t = Math.min(S.total, KP.t + frameStep);
+                await kRender(KP.t);
+                if (KP.t >= S.total - 0.001) { kPause(); return; }
+                KP.raf = requestAnimationFrame(step);
+            };
             KP.raf = requestAnimationFrame(step);
         }
         function kPause() { KP.playing = false; cancelAnimationFrame(KP.raf); kAudioStop(); const b = $('k-pp'); if (b) b.textContent = '▶ Tocar'; }
@@ -2972,6 +2987,7 @@ return {
   class WebGLScene {
     constructor(canvas){this.canvas=canvas;this.gl=canvas.getContext('webgl',{alpha:false,antialias:true,preserveDrawingBuffer:true})||canvas.getContext('experimental-webgl');if(!this.gl)throw Error('WebGL não disponível neste navegador/dispositivo.');this.gl.getExtension('OES_element_index_uint');this.program=program(this.gl);this.loc={pos:this.gl.getAttribLocation(this.program,'aPosition'),target:this.gl.getAttribLocation(this.program,'aTargetPosition'),normal:this.gl.getAttribLocation(this.program,'aNormal'),mvp:this.gl.getUniformLocation(this.program,'uMVP'),model:this.gl.getUniformLocation(this.program,'uModel'),color:this.gl.getUniformLocation(this.program,'uColor'),light:this.gl.getUniformLocation(this.program,'uLight'),lightColor:this.gl.getUniformLocation(this.program,'uLightColor'),intensity:this.gl.getUniformLocation(this.program,'uIntensity'),ambient:this.gl.getUniformLocation(this.program,'uAmbient'),roughness:this.gl.getUniformLocation(this.program,'uRoughness'),metallic:this.gl.getUniformLocation(this.program,'uMetallic'),emissive:this.gl.getUniformLocation(this.program,'uEmissive'),camera:this.gl.getUniformLocation(this.program,'uCamera'),morph:this.gl.getUniformLocation(this.program,'uMorph')};this.meshes={cube:cube(),sphere:sphere(),plane:plane()};this.cache=new Map();this.objects=[];this.yaw=.65;this.pitch=.25;this.distance=6.5;this.light=.9;this.ambient=.24;this.morph=0;this.physicsEnabled=false;this.running=false;this.raf=0;this.last=0;this.time=0;this.bg=[.035,.045,.055,1];this.resize();this.resizeObserver=typeof ResizeObserver!=='undefined'?new ResizeObserver(()=>this.resize()):null;this.resizeObserver?.observe(canvas);this.bindPointer();this.seed();}
     seed(){this.objects=[{type:'cube',x:-1.1,y:0,z:0,s:1,color:[.25,.62,.88],roughness:.42,metallic:.12,emissive:0,spin:.55,vx:0,vy:0,vz:0},{type:'sphere',x:1.15,y:.1,z:0,s:.82,color:[.88,.57,.28],roughness:.28,metallic:.28,emissive:0,spin:-.35,vx:0,vy:0,vz:0},{type:'plane',x:0,y:-1.05,z:0,s:2.6,color:[.17,.25,.2],roughness:.9,metallic:0,emissive:0,spin:0,static:true}]}
+    clearObjects(){this.objects=[];this.draw(this.time)}
     bindPointer(){let drag=null;this.canvas.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];this.canvas.setPointerCapture?.(e.pointerId)});this.canvas.addEventListener('pointermove',e=>{if(!drag)return;this.yaw+=(e.clientX-drag[0])*.008;this.pitch=clamp(this.pitch+(e.clientY-drag[1])*.008,-1.15,1.15);drag=[e.clientX,e.clientY];if(!this.running)this.draw(this.time)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])this.canvas.addEventListener(ev,()=>drag=null);this.canvas.addEventListener('wheel',e=>{e.preventDefault();this.distance=clamp(this.distance+e.deltaY*.008,3,14);if(!this.running)this.draw(this.time)},{passive:false})}
     resize(){const dpr=Math.min(2,window.devicePixelRatio||1),r=this.canvas.getBoundingClientRect(),w=Math.max(2,Math.round((r.width||640)*dpr)),h=Math.max(2,Math.round((r.height||360)*dpr));if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;if(!this.running)this.draw(this.time)}}
     add(type='cube'){if(!this.meshes[type])type='cube';const i=this.objects.length;this.objects.push({type,x:((i%3)-1)*.72,y:Math.floor(i/3)*.7,z:-.5*(i%2),s:.55,color:[[.3,.75,.55],[.8,.38,.55],[.8,.72,.3],[.4,.55,.9]][i%4],roughness:.42,metallic:.12,emissive:0,spin:.35,vx:0,vy:0,vz:0});this.draw(this.time)}
@@ -2993,7 +3009,7 @@ return {
   }
   let active=null;
   function status(msg,kind='info'){const el=$('phase2-3d-status');if(el){el.textContent=msg;el.dataset.kind=kind}}
-  function init(){const canvas=$('phase2-3d-canvas');if(!canvas)return;try{active?.dispose();active=new WebGLScene(canvas);window.Aster3D={version:'0.1.0',backend:'WebGL',createScene:()=>new WebGLScene(document.createElement('canvas')),get scene(){return active},add:(type)=>active?.add(type),play:()=>active?.play(),pause:()=>active?.pause(),render:(t)=>active?.draw(t||0),beginExportFrame:(w,h)=>active?.beginExportFrame(w,h),endExportFrame:()=>active?.endExportFrame(),setMaterial:(index,props)=>active?.setMaterial(index,props),setLight:(v)=>active?.setLight(v),setMorph:(v)=>active?.setMorph(v),exportPNG:()=>active?.exportPNG(),capabilities:['webgl1','indexed-meshes','perspective-camera','point-light-cook-torrance-pbr','ambient-light','depth-buffer','interactive-orbit','png-frame-export','cpu-mesh-morph-target','basic-3d-rigid-body-demo']};const gpu=!!(navigator.gpu);const systems=$('phase2-3d-systems-status');if(systems)systems.textContent='Pronto: morph target de malha na esfera, iluminação ambiente/direcional com especular e física 3D demonstrativa.';status('Motor 3D real inicializado em WebGL. '+(gpu?'WebGPU detectado; backend de cena pode ser ativado no painel híbrido.':'WebGPU indisponível neste ambiente; usando WebGL.'),'ok');active.draw(0);}
+  function init(){const canvas=$('phase2-3d-canvas');if(!canvas)return;try{active?.dispose();active=new WebGLScene(canvas);window.Aster3D={version:'0.1.0',backend:'WebGL',createScene:()=>new WebGLScene(document.createElement('canvas')),get scene(){return active},add:(type)=>active?.add(type),play:()=>active?.play(),pause:()=>active?.pause(),render:(t)=>active?.draw(t||0),clearObjects:()=>active?.clearObjects(),beginExportFrame:(w,h)=>active?.beginExportFrame(w,h),endExportFrame:()=>active?.endExportFrame(),setMaterial:(index,props)=>active?.setMaterial(index,props),setLight:(v)=>active?.setLight(v),setMorph:(v)=>active?.setMorph(v),exportPNG:()=>active?.exportPNG(),capabilities:['webgl1','indexed-meshes','perspective-camera','point-light-cook-torrance-pbr','ambient-light','depth-buffer','interactive-orbit','png-frame-export','cpu-mesh-morph-target','basic-3d-rigid-body-demo']};const gpu=!!(navigator.gpu);const systems=$('phase2-3d-systems-status');if(systems)systems.textContent='Pronto: morph target de malha na esfera, iluminação ambiente/direcional com especular e física 3D demonstrativa.';status('Motor 3D real inicializado em WebGL. '+(gpu?'WebGPU detectado; backend de cena pode ser ativado no painel híbrido.':'WebGPU indisponível neste ambiente; usando WebGL.'),'ok');active.draw(0);}
     catch(e){status('Não foi possível iniciar o motor 3D: '+e.message,'error');}}
   function bind(){if(!$('phase2-3d-canvas'))return;init();$('phase2-3d-add')?.addEventListener('click',()=>active?.add($('phase2-3d-shape').value));$('phase2-3d-play')?.addEventListener('click',()=>{if(active?.running){active.pause();$('phase2-3d-play').textContent='▶ Animar'}else{active?.play();$('phase2-3d-play').textContent='Ⅱ Pausar'}});$('phase2-3d-reset')?.addEventListener('click',()=>{active?.reset();$('phase2-3d-play').textContent='▶ Animar'});$('phase2-3d-light')?.addEventListener('input',e=>active?.setLight(e.target.value));const applyPBR=()=>active?.setMaterial(null,{roughness:$('phase2-3d-roughness')?.value,metallic:$('phase2-3d-metallic')?.value});$('phase2-3d-roughness')?.addEventListener('input',applyPBR);$('phase2-3d-metallic')?.addEventListener('input',applyPBR);$('phase2-3d-morph')?.addEventListener('input',e=>active?.setMorph(e.target.value));$('phase2-3d-physics')?.addEventListener('change',e=>{active?.setPhysics(e.target.checked);if(e.target.checked){active?.play();$('phase2-3d-play').textContent='Ⅱ Pausar'}const q=$('phase2-3d-systems-status');if(q)q.textContent=e.target.checked?'Física 3D ativa: gravidade, contato com piso e colisões esféricas aproximadas.':'Física 3D pausada; animação visual pode continuar.'});$('phase2-3d-export')?.addEventListener('click',async()=>{try{const b=await active.exportPNG();const a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download='editor-grafico-quadro-3d.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);status('Quadro 3D exportado em PNG.','ok')}catch(e){status(e.message,'error')}});}
   function readConfig(code){const m=String(code||'').match(/\/\*@aster-config\s*([\s\S]*?)\s*\*\//i);if(!m)return null;try{const c=JSON.parse(m[1]);return c&&typeof c==='object'?c:null}catch(e){return {__error:'O bloco @aster-config contém JSON inválido.'}}}
