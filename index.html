@@ -2179,6 +2179,7 @@ return {
             let port = portChannel.port1, readyResolve, readyReject, frameResolve, frameReject, disposed = false;
             const ready = new Promise((resolve,reject)=>{readyResolve=resolve;readyReject=reject});
             const fail = message => { const e=new Error(message||'Falha no sandbox do Código K.'); if(readyReject){readyReject(e);readyReject=null} if(frameReject){frameReject(e);frameReject=null} };
+            port.onmessageerror = () => fail('Falha ao receber dados do quadro no sandbox do Código K.');
             port.onmessage = e => { const d=e.data||{}; if(d.type==='ready'){if(readyResolve){readyResolve(d.meta);readyResolve=null;readyReject=null;}} else if(d.type==='frame'){if(frameResolve){const r=frameResolve;frameResolve=frameReject=null;r({bitmap:d.bitmap,commands:Array.isArray(d.commands)?d.commands:[]})}else d.bitmap?.close?.()} else if(d.type==='error')fail(d.message); };
             iframe.addEventListener('load',()=>{}, {once:true});
             iframe.srcdoc=bootstrap;
@@ -2199,21 +2200,26 @@ return {
         }
 
         // ---- prepara a cena (usado pela prévia e pela gravação) ----
-        async function kPrepare() {
+        async function kPrepare(options = {}) {
             const v = getFmt() === 'v', W = v ? 1080 : 1920, H = v ? 1920 : 1080, code = $('input-k-code').value.trim();
+            // A prévia usa um buffer menor em aparelhos móveis; exportação continua em resolução integral.
+            const isMobilePreview = options.preview && (matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent));
+            const memory = Number(navigator.deviceMemory || 4), cores = Number(navigator.hardwareConcurrency || 4);
+            const previewScale = options.preview ? (isMobilePreview || memory <= 4 || cores <= 4 ? 0.5 : 0.67) : 1;
+            const renderW = Math.max(2, Math.round(W * previewScale)), renderH = Math.max(2, Math.round(H * previewScale));
             if (!code) throw new Error('a caixa de código está vazia. Toque em "Colar código".');
             if (code.length > 256000) throw new Error('o código excede o limite de 256 KB para esta execução. Divida a cena em módulos menores.');
             const requestedQuality = ($('input-k-quality') || {}).value || 'high', quality = requestedQuality === 'auto' ? (Number(navigator.deviceMemory || 4) <= 2 || Number(navigator.hardwareConcurrency || 4) <= 2 ? 'low' : Number(navigator.deviceMemory || 4) <= 4 || Number(navigator.hardwareConcurrency || 4) <= 4 ? 'medium' : 'high') : requestedQuality;
             const T = {brand:{accent:appData.brand==='aster'?'#e6e6e6':'#d4af37'},requestedQuality};
             let sandbox;
-            try { sandbox = await createKExecutionSandbox(code,W,H,appData.brand); } catch (e) { throw new Error('Sandbox do Código K: '+(e.message||e)); }
+            try { sandbox = await createKExecutionSandbox(code,renderW,renderH,appData.brand); } catch (e) { throw new Error('Sandbox do Código K: '+(e.message||e)); }
             const sc = sandbox.meta;
             const exportProfile = {renderScale:quality==='ultra'?1.5:quality==='high'?1:quality==='medium'?1:.75,quality,exportMode:true};
             try { await Promise.all([document.fonts.load('700 40px Montserrat'), document.fonts.load('600 40px Montserrat'), document.fonts.load('800 40px Montserrat')]); } catch (e) {}
             const abuf = K_AUDIO ? K_AUDIO.buf : null, off = numOr($('input-k-offset').value, 0), fo = { mode: $('input-k-follow').value, when: $('input-k-when').value, text: '' };
             fo.text = fo.mode === 'yt' ? 'Inscreva-se no canal ' + brandName() : 'Siga ' + (curBrand().handle || '');
             const subs = $('toggle-k-subs').checked ? parseTranscript($('input-k-subs').value) : [];
-            return { sc, T, sandbox, W, H, v, abuf, off, fo, subs, cues: $('toggle-k-sound').checked ? (sc.sounds || []) : [], subStyle: $('input-k-substyle').value, subPos: $('input-k-subpos').value, total: Math.max(sc.duration + Math.max(off, 0), abuf ? abuf.duration : 0) + 0.4, bg: $('anim-bg').value, quality, exportProfile, exportScale: exportProfile.renderScale, fc: 0, failed: null };
+            return { sc, T, sandbox, W, H, renderW, renderH, previewScale, v, abuf, off, fo, subs, cues: $('toggle-k-sound').checked ? (sc.sounds || []) : [], subStyle: $('input-k-substyle').value, subPos: $('input-k-subpos').value, total: Math.max(sc.duration + Math.max(off, 0), abuf ? abuf.duration : 0) + 0.4, bg: $('anim-bg').value, quality, exportProfile, exportScale: exportProfile.renderScale, fc: 0, failed: null, uses3D: false, rendering: false, pendingRender: null, renderTask: null };
         }
         function applyKEngineCommands(commands) {
             const engine=window.Aster3D;if(!engine||!Array.isArray(commands))return;
@@ -2242,9 +2248,10 @@ return {
             if (sc.bg) { ctx.fillStyle = sc.bg; ctx.fillRect(0, 0, W, H); } else if (S.bg === 'green') { ctx.fillStyle = '#00ff00'; ctx.fillRect(0, 0, W, H); }
             const ts = Math.max(0, Math.min(t - S.off, sc.duration));
             const frame = await S.sandbox.render(ts);
-            applyKEngineCommands(frame.commands);
+            if (frame.commands.length) S.uses3D = true;
+            if (S.uses3D) applyKEngineCommands(frame.commands);
             try { ctx.drawImage(frame.bitmap,0,0,W,H); } finally { frame.bitmap.close?.(); }
-            drawK3DComposite(ctx,W,H,ts,!preview);
+            if (S.uses3D) drawK3DComposite(ctx,W,H,ts,!preview);
             drawSubs(ctx, W, H, t, S);
             drawFollow(ctx, W, H, t, S.total, S.fo);
             if (preview && KP.guides) drawGuides(ctx, W, H);
@@ -2254,18 +2261,33 @@ return {
         async function kOpen(autoplay) {
             const st = $('anim-status'); kPause();
             try {
-                const S = await kPrepare(); try{KP.S?.sandbox?.dispose()}catch(_){} KP.S = S; KP.t = 0;
+                const S = await kPrepare({preview:true}); try{KP.S?.sandbox?.dispose()}catch(_){} KP.S = S; KP.t = 0;
                 const cv = $('anim-canvas'); cv.width = S.W; cv.height = S.H; cv.classList.remove('hidden'); $('k-player').classList.remove('hidden'); $('k-seek').max = S.total.toFixed(2);
                 await kRender(0); st.textContent = 'Pronto: ' + S.total.toFixed(1) + ' s · qualidade ' + (S.quality || 'padrão') + (S.T.requestedQuality === 'auto' ? ' (automática)' : '') + ' · Código K isolado em Worker. Use ▶ Tocar ou arraste a barra.';
                 if (autoplay) kPlay();
             } catch (e) { st.textContent = 'Erro: ' + (e.message || e); }
         }
         async function kRender(t) {
-            const S = KP.S; if (!S) return; if(S.rendering){S.pendingRender=t;return} S.rendering=true;
-            try { let target=t; do { S.pendingRender=null; S.failed=null; const a0=performance.now(); try { await kDrawFrame($('anim-canvas').getContext('2d'),S,target,true); } catch(e) { S.failed=e; } const ms=performance.now()-a0; KP.ms=KP.ms?KP.ms*.9+ms*.1:ms; target=S.pendingRender; } while(target!==null&&!S.failed);
-            } finally { S.rendering=false; }
-            $('k-time').textContent = fmtTime(t) + ' / ' + fmtTime(S.total) + ' · sandbox ' + KP.ms.toFixed(0) + ' ms'; $('k-seek').value = t;
-            if (S.failed) { kPause(); try{S.sandbox?.dispose()}catch(_){} $('anim-status').textContent = 'Erro na animação: ' + (S.failed.message || S.failed); }
+            const S = KP.S; if (!S) return;
+            if (S.rendering) { S.pendingRender = t; return S.renderTask; }
+            S.rendering = true;
+            S.renderTask = (async () => {
+                let target = t, displayed = t;
+                try {
+                    do {
+                        S.pendingRender = null; S.failed = null; displayed = target;
+                        const a0 = performance.now();
+                        try { await kDrawFrame($('anim-canvas').getContext('2d'), S, target, true); }
+                        catch (e) { S.failed = e; }
+                        const ms = performance.now() - a0; KP.ms = KP.ms ? KP.ms * .9 + ms * .1 : ms;
+                        target = S.pendingRender;
+                    } while (target !== null && !S.failed);
+                } finally { S.rendering = false; S.renderTask = null; }
+                $('k-time').textContent = fmtTime(displayed) + ' / ' + fmtTime(S.total) + ' · sandbox ' + KP.ms.toFixed(0) + ' ms';
+                $('k-seek').value = displayed;
+                if (S.failed) { kPause(); try { S.sandbox?.dispose(); } catch (_) {} $('anim-status').textContent = 'Erro na animação: ' + (S.failed.message || S.failed); }
+            })();
+            return S.renderTask;
         }
         function kAudioStart(from) {
             const S = KP.S; if (!(S.cues.length || S.abuf)) return;
