@@ -2819,5 +2819,79 @@ return {
 })();
 </script>
 
+
+<!-- PARTE 5/15 — Estúdio procedural de personagens 2D -->
+<section id="aster-character-studio" class="lg:col-span-12 rounded-xl border border-aster-border bg-aster-panel p-4 sm:p-6 space-y-4" aria-labelledby="aster-character-title">
+ <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[10px] tracking-[.22em] uppercase text-emerald-300 font-bold">Fase 2 · parte 5 de 15</p><h2 id="aster-character-title" class="text-xl sm:text-2xl font-semibold text-white mt-1">Estúdio de personagens</h2><p class="text-xs text-gray-400 mt-1">Criação procedural 2D com personalização de aparência, expressões, biblioteca local e exportação PNG transparente.</p></div><span class="text-[10px] px-2 py-1 rounded border border-emerald-700 text-emerald-300">Gerador 2D · procedural</span></div>
+ <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+  <div class="xl:col-span-7 space-y-2"><canvas id="aster-character-preview" width="720" height="720" class="w-full max-w-[560px] mx-auto rounded-lg border border-aster-border bg-[#10151e]" style="aspect-ratio:1/1" aria-label="Prévia procedural do personagem"></canvas><p id="aster-character-status" class="text-[11px] text-gray-400" role="status" aria-live="polite">Personagem demonstrativo pronto para personalização. A prévia é 2D.</p><div class="flex flex-wrap gap-2"><button id="aster-character-random" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Gerar variação</button><button id="aster-character-png" type="button" class="rounded border border-emerald-700 px-3 py-2 text-xs text-emerald-200">Exportar PNG</button><button id="aster-character-add" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Adicionar ao projeto</button></div></div>
+  <div class="xl:col-span-5 space-y-3">
+   <div class="rounded-lg border border-aster-border p-3 space-y-3"><h3 class="text-sm font-semibold text-white">Aparência</h3><div class="grid grid-cols-2 gap-2">
+    <label class="text-[11px] text-gray-300">Proporção<select data-char="body" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="classic">Clássica</option><option value="chibi">Cabeça grande</option><option value="tall">Alongada</option></select></label>
+    <label class="text-[11px] text-gray-300">Tom de pele<select data-char="skin" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="#f1c7a5">Claro</option><option value="#d99b72">Médio claro</option><option value="#a96845">Médio</option><option value="#75452f">Escuro</option><option value="#4b2b22">Muito escuro</option></select></label>
+    <label class="text-[11px] text-gray-300">Cabelo<select data-char="hair" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="#30221f">Castanho escuro</option><option value="#17191f">Preto</option><option value="#8a542d">Castanho</option><option value="#d5a64d">Loiro</option><option value="#a84c66">Rosa</option><option value="#536fba">Azul</option></select></label>
+    <label class="text-[11px] text-gray-300">Penteado<select data-char="hairStyle" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="short">Curto</option><option value="long">Longo</option><option value="curly">Cacheado</option><option value="bun">Coque</option><option value="spiky"> espetado</option><option value="none">Sem cabelo</option></select></label>
+    <label class="text-[11px] text-gray-300">Olhos<select data-char="eyes" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="round">Arredondados</option><option value="soft">Suaves</option><option value="narrow">Estreitos</option></select></label>
+    <label class="text-[11px] text-gray-300">Expressão<select data-char="face" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="happy">Feliz</option><option value="neutral">Neutra</option><option value="sad">Triste</option><option value="surprised">Surpresa</option><option value="angry">Determinada</option></select></label>
+    <label class="text-[11px] text-gray-300">Roupa<select data-char="outfit" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="#3c9bc2">Azul</option><option value="#bd594d">Vermelha</option><option value="#538b62">Verde</option><option value="#7257a8">Roxa</option><option value="#d39a3c">Amarela</option><option value="#303744">Grafite</option></select></label>
+    <label class="text-[11px] text-gray-300">Acessório<select data-char="accessory" class="char-field mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="none">Nenhum</option><option value="glasses">Óculos</option><option value="cap">Boné</option><option value="earrings">Brincos</option></select></label>
+   </div><label class="block text-[11px] text-gray-300">Nome do personagem<input id="aster-character-name" maxlength="48" value="Meu personagem" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2 text-xs text-white"/></label><button id="aster-character-save" type="button" class="w-full rounded border border-emerald-700 px-3 py-2 text-xs text-emerald-200">Salvar na biblioteca</button></div>
+   <div class="rounded-lg border border-aster-border p-3 space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-semibold text-white">Minha biblioteca</h3><button id="aster-character-export" type="button" class="text-[10px] text-emerald-300">Exportar JSON</button></div><div id="aster-character-library" class="flex flex-wrap gap-2 text-xs text-gray-400">Nenhum personagem salvo neste navegador.</div><label class="block text-[10px] text-gray-400">Importar biblioteca JSON<input id="aster-character-import" type="file" accept="application/json,.json" class="block mt-1 w-full text-[10px]"/></label></div>
+  </div>
+ </div>
+ <p class="text-[10px] text-gray-500">Limite desta entrega: o gerador produz personagens 2D em Canvas. O rigging, esqueleto 3D, malha deformável, sincronização labial e integração automática à timeline serão desenvolvidos nas etapas seguintes.</p>
+</section>
+<script>
+(()=>{'use strict';
+ const $=id=>document.getElementById(id), canvas=$('aster-character-preview'); if(!canvas||canvas.dataset.ready)return;canvas.dataset.ready='1';
+ const ctx=canvas.getContext('2d'); if(!ctx)return;
+ const KEY='aster.character.library.v1';
+ const defaults={body:'classic',skin:'#f1c7a5',hair:'#30221f',hairStyle:'short',eyes:'round',face:'happy',outfit:'#3c9bc2',accessory:'none'};
+ let model={...defaults};
+ const fields=[...document.querySelectorAll('#aster-character-studio .char-field')];
+ function read(){const v={...model};fields.forEach(el=>v[el.dataset.char]=el.value);return v}
+ function set(v){model={...defaults,...v};fields.forEach(el=>{if(model[el.dataset.char]!==undefined)el.value=model[el.dataset.char]});draw()}
+ function ellipse(x,y,rx,ry,color){ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill()}
+ function draw(transparent=false){const v=read(),c=ctx,w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);if(!transparent){c.fillStyle='#10151e';c.fillRect(0,0,w,h);const grad=c.createRadialGradient(360,270,30,360,360,420);grad.addColorStop(0,'#263747');grad.addColorStop(1,'#10151e');c.fillStyle=grad;c.fillRect(0,0,w,h);}
+  c.save();c.translate(360,0);const head=v.body==='chibi'?150:v.body==='tall'?112:128, bodyScale=v.body==='tall'?1.13:1;
+  // sombra e tronco
+  ellipse(0,635,170,28,'rgba(0,0,0,.32)');c.fillStyle=v.outfit;c.beginPath();c.moveTo(-105,470);c.quadraticCurveTo(-155,500,-160,620);c.lineTo(160,620);c.quadraticCurveTo(155,500,105,470);c.quadraticCurveTo(0,430,-105,470);c.fill();
+  // pescoço
+  c.fillStyle=v.skin;c.fillRect(-39,410,78,92);
+  // orelhas
+  ellipse(-head*.82,295,27,40,v.skin);ellipse(head*.82,295,27,40,v.skin);
+  // cabelo traseiro
+  if(v.hairStyle==='long'){c.fillStyle=v.hair;c.beginPath();c.moveTo(-head*.8,245);c.quadraticCurveTo(-head*1.25,370,-head*.85,500);c.lineTo(-head*.45,470);c.lineTo(head*.65,485);c.quadraticCurveTo(head*1.25,350,head*.8,245);c.fill()}
+  // rosto
+  ellipse(0,290,head*.78,head,v.skin);
+  // cabelo superior
+  if(v.hairStyle!=='none'){c.fillStyle=v.hair;c.beginPath();if(v.hairStyle==='spiky'){c.moveTo(-head*.78,245);for(let i=0;i<7;i++){const x=-head*.78+i*head*.26;c.lineTo(x,-5-(i%2)*38);c.lineTo(x+head*.2,220)}c.quadraticCurveTo(head*.8,170,head*.78,270)}else if(v.hairStyle==='bun'){c.arc(0,170,head*.28,Math.PI,Math.PI*2);ellipse(0,80,42,42,v.hair)}else{c.ellipse(0,205,head*.83,head*.5,0,Math.PI,Math.PI*2);if(v.hairStyle==='curly'){for(let i=0;i<9;i++)ellipse(-head*.72+i*head*.18,180+(i%2)*-22,30,34,v.hair)}}c.fill()}
+  // sobrancelhas e olhos
+  const eyeY=285, eyeX=head*.32;c.strokeStyle='#382820';c.lineWidth=9;c.lineCap='round';c.beginPath();c.moveTo(-eyeX-22,eyeY-32);c.lineTo(-eyeX+22,eyeY-35);c.moveTo(eyeX-22,eyeY-35);c.lineTo(eyeX+22,eyeY-32);c.stroke();
+  for(const x of [-eyeX,eyeX]){ellipse(x,eyeY, v.eyes==='narrow'?25: v.eyes==='soft'?21:24,v.eyes==='narrow'?10: v.eyes==='soft'?17:24,'#fff');ellipse(x,eyeY+2,10,15,'#302a28');ellipse(x-3,eyeY-5,4,5,'#fff')}
+  // nariz
+  c.strokeStyle='rgba(115,65,48,.65)';c.lineWidth=5;c.beginPath();c.moveTo(0,305);c.lineTo(-5,345);c.quadraticCurveTo(4,355,15,347);c.stroke();
+  // boca
+  c.strokeStyle='#8d4247';c.lineWidth=7;c.beginPath();if(v.face==='happy'){c.arc(0,360,30,.15,Math.PI-.15)}else if(v.face==='sad'){c.arc(0,395,27,Math.PI+0.2,Math.PI*2-.2)}else if(v.face==='surprised'){c.ellipse(0,370,13,22,0,0,Math.PI*2)}else if(v.face==='angry'){c.moveTo(-27,375);c.lineTo(27,375)}else{c.moveTo(-25,372);c.lineTo(25,372)}c.stroke();
+  if(v.accessory==='glasses'){c.strokeStyle='#242a35';c.lineWidth=7;c.beginPath();c.arc(-eyeX,eyeY,34,0,Math.PI*2);c.arc(eyeX,eyeY,34,0,Math.PI*2);c.moveTo(-eyeX+34,eyeY);c.lineTo(eyeX-34,eyeY);c.stroke()}else if(v.accessory==='cap'){c.fillStyle='#293c57';c.beginPath();c.arc(0,195,head*.84,Math.PI,Math.PI*2);c.lineTo(head*.95,204);c.lineTo(-head*.9,204);c.fill();c.fillRect(-head*.85,190,head*1.7,16)}else if(v.accessory==='earrings'){ellipse(-head*.83,340,9,15,'#e6c56f');ellipse(head*.83,340,9,15,'#e6c56f')}
+  c.restore();c.fillStyle='#d8e3ed';c.font='bold 22px system-ui';c.textAlign='center';c.fillText(($('aster-character-name').value||'Meu personagem').slice(0,32),360,690);
+ }
+ function status(t){$('aster-character-status').textContent=t}
+ function library(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a:[]}catch(_){return []}}
+ function persist(a){try{localStorage.setItem(KEY,JSON.stringify(a));render()}catch(_){status('Não foi possível salvar: armazenamento local indisponível ou cheio.')}}
+ function render(){const el=$('aster-character-library');el.innerHTML='';const a=library();if(!a.length){el.textContent='Nenhum personagem salvo neste navegador.';return}a.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='rounded border border-aster-border px-2 py-2 text-left text-white hover:border-emerald-400';b.textContent=v.name||'Personagem '+(i+1);b.addEventListener('click',()=>{set(v);$('aster-character-name').value=v.name||'Meu personagem';status('Personagem carregado da biblioteca local.')});el.appendChild(b)})}
+ function snapshot(){return {...read(),name:($('aster-character-name').value||'Meu personagem').trim(),version:1,updatedAt:new Date().toISOString()}}
+ fields.forEach(el=>el.addEventListener('change',()=>{model=read();draw()}));$('aster-character-name').addEventListener('input',draw);
+ $('aster-character-random').addEventListener('click',()=>{const pick=(a)=>a[Math.floor(Math.random()*a.length)];set({body:pick(['classic','chibi','tall']),skin:pick(['#f1c7a5','#d99b72','#a96845','#75452f','#4b2b22']),hair:pick(['#30221f','#17191f','#8a542d','#d5a64d','#a84c66','#536fba']),hairStyle:pick(['short','long','curly','bun','spiky']),eyes:pick(['round','soft','narrow']),face:pick(['happy','neutral','sad','surprised','angry']),outfit:pick(['#3c9bc2','#bd594d','#538b62','#7257a8','#d39a3c','#303744']),accessory:pick(['none','glasses','cap','earrings'])});status('Nova variação procedural criada.')});
+ $('aster-character-save').addEventListener('click',()=>{const v=snapshot();if(!v.name){status('Informe um nome para salvar.');return}const a=library().filter(x=>x.name!==v.name);a.push(v);persist(a);status('“'+v.name+'” salvo na biblioteca deste navegador.')});
+ $('aster-character-png').addEventListener('click',()=>{draw(true);canvas.toBlob(blob=>{draw();if(!blob){status('Falha ao gerar PNG.');return}const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=(snapshot().name||'personagem').replace(/[^\w-]+/g,'_')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);status('PNG exportado com fundo transparente.')},'image/png')});
+ $('aster-character-add').addEventListener('click',()=>{const v=snapshot();try{const a=JSON.parse(localStorage.getItem('aster.project.characters.v1')||'[]');a.push(v);localStorage.setItem('aster.project.characters.v1',JSON.stringify(a));window.dispatchEvent(new CustomEvent('aster:character-added',{detail:v}));status('Personagem adicionado à biblioteca de recursos do projeto. Ainda não foi inserido na timeline.')}catch(_){status('Não foi possível adicionar ao projeto: armazenamento local indisponível.')}});
+ $('aster-character-export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({format:'aster-character-library',version:1,characters:library()},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='aster-personagens.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
+ $('aster-character-import').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text()),items=Array.isArray(d)?d:d.characters;if(!Array.isArray(items))throw Error('Formato inválido');const m=new Map(library().map(x=>[x.name,x]));items.filter(x=>x&&typeof x.name==='string').forEach(x=>m.set(x.name,{...defaults,...x}));persist([...m.values()]);status('Biblioteca importada.')}catch(err){status('Erro ao importar: '+err.message)}e.target.value=''});
+ window.AsterCharacterStudio={version:'1.0.0',get:snapshot,apply:set,list:library,save:v=>{const a=library().filter(x=>x.name!==v.name);a.push({...defaults,...v});persist(a)},exportPNG:()=>canvas.toDataURL('image/png')};
+ set(defaults);render();
+})();
+</script>
+
 </body>
 </html>
