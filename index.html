@@ -2286,38 +2286,145 @@ return {
         // ---- gravação ----
         // A gravação disponível nesta versão é em tempo real; não anunciar um modo rápido inexistente.
         async function kRecordRealtime(S, st, renderOptions = {}) {
-            const { sc, W, H, abuf, off, cues, total } = S, v = S.v, scale = Math.max(.5,Math.min(2,Number(renderOptions.scale ?? S.exportScale)||1)), fps = Math.max(12,Math.min(60,Number(renderOptions.fps)||30));
-            const targetCanvas = scale===1 ? $('anim-canvas') : document.createElement('canvas');
-            if(scale!==1){targetCanvas.width=Math.round(W*scale);targetCanvas.height=Math.round(H*scale);}
-            const ctx = targetCanvas.getContext('2d'); if(scale!==1)ctx.setTransform(scale,0,0,scale,0,0);
+            const { sc, W, H, abuf, off, cues, total } = S;
+            const scale = Math.max(.5, Math.min(2, Number(renderOptions.scale ?? S.exportScale) || 1));
+            const fps = Math.max(12, Math.min(60, Number(renderOptions.fps) || 30));
+            if (!Number.isFinite(total) || total <= 0) throw new Error('Duração inválida para renderização.');
+            const targetCanvas = scale === 1 ? $('anim-canvas') : document.createElement('canvas');
+            if (scale !== 1) { targetCanvas.width = Math.round(W * scale); targetCanvas.height = Math.round(H * scale); }
+            const ctx = targetCanvas.getContext('2d', { alpha: false });
+            if (!ctx) throw new Error('Não foi possível criar o contexto 2D do canvas de exportação.');
+            if (scale !== 1) ctx.setTransform(scale, 0, 0, scale, 0, 0);
+
             let actx = null, dest = null, rec = null, stream = null, mime = '', chunks = [];
+            let keep = null, manualCapture = false;
+            const expectedFrames = Math.ceil(total * fps) + 1;
+            const waitUntil = async deadline => {
+                while (performance.now() < deadline) {
+                    await new Promise(resolve => requestAnimationFrame(resolve));
+                }
+            };
+            const waitRecorderEvent = (eventName, timeoutMs, failureName, trigger) => new Promise((resolve, reject) => {
+                const timer = setTimeout(() => { cleanup(); reject(new Error(failureName)); }, timeoutMs);
+                const cleanup = () => {
+                    clearTimeout(timer);
+                    rec.removeEventListener(eventName, onEvent);
+                    rec.removeEventListener('error', onError);
+                };
+                const onEvent = () => { cleanup(); resolve(); };
+                const onError = ev => { cleanup(); reject(new Error('MediaRecorder: ' + (ev.error?.message || 'falha durante a gravação.'))); };
+                rec.addEventListener(eventName, onEvent, { once: true });
+                rec.addEventListener('error', onError, { once: true });
+                try { trigger(); } catch (error) { cleanup(); reject(error); }
+            });
             try {
-                if (cues.length || abuf) { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); try { await Promise.race([actx.resume(), sleep(2500)]); } catch (e) {} dest = actx.createMediaStreamDestination(); const keep = actx.createOscillator(), kg = actx.createGain(); kg.gain.value = 0.0001; keep.connect(kg); kg.connect(dest); keep.start(); actx.__fx = kVol().fx; }
-                stream = targetCanvas.captureStream(fps);
-                if (dest) dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
-                const candidates = dest ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+                if (cues.length || abuf) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) throw new Error('Web Audio não está disponível para exportar o áudio da cena.');
+                    actx = new AC();
+                    try { await Promise.race([actx.resume(), sleep(2500)]); } catch (e) {}
+                    if (actx.state !== 'running') throw new Error('O navegador não iniciou o contexto de áudio. Toque na página e tente novamente.');
+                    dest = actx.createMediaStreamDestination();
+                    keep = actx.createOscillator();
+                    const kg = actx.createGain(); kg.gain.value = 0.0001;
+                    keep.connect(kg); kg.connect(dest); keep.start();
+                    actx.__fx = kVol().fx;
+                }
+
+                try {
+                    stream = targetCanvas.captureStream(0);
+                    const videoTrack = stream.getVideoTracks()[0];
+                    manualCapture = !!(videoTrack && typeof videoTrack.requestFrame === 'function');
+                    if (!manualCapture) {
+                        stream.getTracks().forEach(track => track.stop());
+                        stream = null;
+                        throw new Error('Este navegador não oferece captura manual de quadros. Para evitar quadros perdidos ou repetidos, a exportação foi interrompida; use uma versão atual do Chrome ou Edge.');
+                    }
+                } catch (e) {
+                    throw new Error('Não foi possível iniciar a captura do canvas: ' + (e.message || e));
+                }
+                if (!stream || !stream.getVideoTracks().length) throw new Error('A captura do canvas não criou uma faixa de vídeo.');
+                if (dest) dest.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+
+                const candidates = dest
+                    ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm']
+                    : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
                 const preferred = renderOptions.format || 'auto';
                 const opts = preferred === 'webm' ? candidates.filter(m => m.includes('webm')) : preferred === 'mp4' ? candidates.filter(m => m.includes('mp4')) : candidates;
                 mime = window.MediaRecorder ? opts.find(m => MediaRecorder.isTypeSupported(m)) : '';
-                if (!mime) throw new Error(preferred === 'mp4' ? 'MP4 não é suportado pelo MediaRecorder deste navegador. Escolha Automático ou WebM.' : 'este navegador não grava vídeo — use um navegador compatível');
-                const bitrate = Math.round((Number(renderOptions.bitrateMbps)|| (scale>1?12:scale<1?4:6))*1e6);
-                rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate }); rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-                S.failed = null; await kDrawFrame(ctx, S, 0, false);
-                await Promise.race([new Promise(r => { rec.onstart = r; rec.start(); }), sleep(2500)]);
+                if (!mime) throw new Error(preferred === 'mp4'
+                    ? 'MP4 não é suportado pelo MediaRecorder deste navegador. Escolha Automático ou WebM.'
+                    : 'Este navegador não oferece um formato de gravação compatível.');
+
+                const bitrate = Math.round((Number(renderOptions.bitrateMbps) || (scale > 1 ? 12 : scale < 1 ? 4 : 6)) * 1e6);
+                rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: bitrate });
+                rec.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+                rec.onerror = event => { S.failed = event.error || new Error('Falha no MediaRecorder.'); };
+
+                // O primeiro quadro é desenhado e validado antes de iniciar a gravação.
+                S.failed = null;
+                await kDrawFrame(ctx, S, 0, false);
+                if (S.failed) throw new Error('Falha ao preparar o primeiro quadro: ' + (S.failed.message || S.failed));
+                await waitRecorderEvent('start', 5000, 'O MediaRecorder não confirmou o início da gravação.', () => rec.start(250));
+                if (manualCapture) stream.getVideoTracks()[0].requestFrame();
+
+                const base = actx ? actx.currentTime + 0.08 : 0;
+                if (actx) {
+                    cues.forEach(q => playCue(actx, dest, q.s, base + Math.max(0, q.t + off)));
+                    if (abuf) {
+                        const src = actx.createBufferSource(), gain = actx.createGain();
+                        src.buffer = abuf; gain.gain.value = kVol().voice;
+                        src.connect(gain); gain.connect(actx.destination); gain.connect(dest); src.start(base);
+                    }
+                }
+
                 const t0 = performance.now();
-                if (actx) { const base = actx.currentTime + 0.05; cues.forEach(q => playCue(actx, dest, q.s, base + Math.max(0, q.t + off))); if (abuf) { const src = actx.createBufferSource(), g = actx.createGain(); src.buffer = abuf; g.gain.value = kVol().voice; src.connect(g); g.connect(actx.destination); g.connect(dest); src.start(base); } }
-                await new Promise((res,rej) => { const step = async () => { try { const t = (performance.now() - t0) / 1000; await kDrawFrame(ctx, S, t, false); const progress = Math.min(1,t/total); st.textContent = 'Gravando em ' + S.quality.toUpperCase() + ' · ' + fps + ' FPS' + (scale!==1?' ('+scale+'×)':'') + '… ' + Math.min(t, total).toFixed(1) + 's / ' + total.toFixed(1) + 's · composição 2D + 3D'; if (typeof renderOptions.onProgress === 'function') renderOptions.onProgress(Math.min(.95, progress*.95), t, total); (t < total) ? requestAnimationFrame(step) : res(); } catch(e) { S.failed=e; rej(e); } }; step(); });
-                if (S.failed) throw new Error('erro na animação: ' + (S.failed.message || S.failed));
-                await Promise.race([new Promise(r => { rec.onstop = r; rec.stop(); }), sleep(6000)]);
-                let vb = new Blob(chunks, { type: mime.split(';')[0] }); if (!vb.size) throw new Error('a gravação saiu vazia. Tente de novo ou sem som.');
-                st.textContent = 'Finalizando o arquivo (corrigindo a duração para WhatsApp, Shorts e CapCut)…';
+                let renderedFrames = 1;
+                if (typeof renderOptions.onProgress === 'function') renderOptions.onProgress(0, 0, total);
+                if (manualCapture) {
+                    // Captura quadro a quadro: cada pedido só ocorre depois de a composição terminar.
+                    for (let frame = 1; frame < expectedFrames; frame++) {
+                        const t = Math.min(total, frame / fps);
+                        const frameStartedAt = performance.now();
+                        await kDrawFrame(ctx, S, t, false);
+                        const renderMs = performance.now() - frameStartedAt;
+                        if (S.failed) throw new Error('Falha ao renderizar o quadro ' + frame + ': ' + (S.failed.message || S.failed));
+                        if (renderMs > (1000 / fps) * 1.5) throw new Error('O dispositivo não conseguiu renderizar o quadro ' + frame + ' dentro do orçamento de ' + fps + ' FPS (' + renderMs.toFixed(0) + ' ms). Reduza o FPS, a escala ou a qualidade e tente novamente. Nenhum vídeo será marcado como concluído.');
+                        stream.getVideoTracks()[0].requestFrame();
+                        renderedFrames++;
+                        const progress = Math.min(1, frame / Math.max(1, expectedFrames - 1));
+                        st.textContent = 'Renderizando quadro ' + renderedFrames + '/' + expectedFrames + ' · ' + t.toFixed(2) + 's / ' + total.toFixed(2) + 's · captura quadro a quadro';
+                        if (typeof renderOptions.onProgress === 'function') renderOptions.onProgress(progress * .95, t, total);
+                        await waitUntil(t0 + frame * 1000 / fps);
+                    }
+                }
+
+                if (renderedFrames !== expectedFrames) throw new Error('Quantidade de quadros renderizados diferente do planejado.');
+                if (S.failed) throw new Error('Erro durante a renderização: ' + (S.failed.message || S.failed));
+                await waitRecorderEvent('stop', 10000, 'O MediaRecorder não confirmou o encerramento da gravação.', () => rec.stop());
+
+                let vb = new Blob(chunks, { type: mime.split(';')[0] });
+                if (!vb.size) throw new Error('A gravação saiu vazia. Nenhum dado de vídeo foi recebido.');
+                st.textContent = 'Finalizando o arquivo e verificando a duração…';
                 const fin = await finalizeVideo(vb, mime, false); vb = fin.blob;
-                const filename = renderOptions.filename ? `${renderOptions.filename}.${fin.ext}` : `${brandSlug()}_cena_${v ? 'vertical' : '16x9'}.${fin.ext}`;
-                downloadBlob(vb, filename);
                 const dur = await videoDuration(vb);
-                st.textContent = '✓ Vídeo baixado (' + fin.ext.toUpperCase() + (dest ? ', com som' : '') + (fin.fixed ? ', duração corrigida' : '') + '). Duração do arquivo: ' + (isFinite(dur) ? dur.toFixed(1) : '?') + ' s (esperado ' + total.toFixed(1) + ' s).' + (fin.fixed ? '' : ' ⚠ Não consegui corrigir o cabeçalho (' + (fin.err || 'sem motivo') + ').');
-                return {blob:vb, ext:fin.ext, mime, duration:dur, expectedDuration:total, fixed:!!fin.fixed, bytes:vb.size, hasAudio:!!dest};
-            } finally { try { if (rec && rec.state === 'recording') rec.stop(); } catch (e) {} try { stream?.getTracks().forEach(track => track.stop()); } catch (e) {} if (actx) try { actx.close(); } catch (e) {} try { S.sandbox?.dispose(); } catch (e) {} try { window.Aster3D?.endExportFrame?.(); } catch (e) {} }
+                const tolerance = Math.max(.75, total * .03, 2 / fps);
+                if (!Number.isFinite(dur) || Math.abs(dur - total) > tolerance) {
+                    throw new Error('Duração do arquivo fora da tolerância: ' + (Number.isFinite(dur) ? dur.toFixed(2) : 'indeterminada') + 's; esperado ' + total.toFixed(2) + 's. O arquivo não será marcado como concluído.');
+                }
+                const filename = renderOptions.filename ? `${renderOptions.filename}.${fin.ext}` : `${brandSlug()}_cena_${S.v ? 'vertical' : '16x9'}.${fin.ext}`;
+                downloadBlob(vb, filename);
+                st.textContent = '✓ Vídeo validado (' + fin.ext.toUpperCase() + (dest ? ', com áudio' : '') + '). ' + renderedFrames + ' quadros solicitados; duração ' + dur.toFixed(2) + 's.';
+                if (typeof renderOptions.onProgress === 'function') renderOptions.onProgress(1, total, total);
+                return { blob: vb, ext: fin.ext, mime, duration: dur, expectedDuration: total, fixed: !!fin.fixed, bytes: vb.size, hasAudio: !!dest, frames: renderedFrames, fps, manualCapture };
+            } finally {
+                try { if (rec && rec.state === 'recording') rec.stop(); } catch (e) {}
+                try { keep?.stop(); } catch (e) {}
+                try { stream?.getTracks().forEach(track => track.stop()); } catch (e) {}
+                if (actx) try { await actx.close(); } catch (e) {}
+                try { S.sandbox?.dispose(); } catch (e) {}
+                try { window.Aster3D?.endExportFrame?.(); } catch (e) {}
+            }
         }
         async function playScene(record) {
             if (!record) return kOpen(true);
@@ -3552,7 +3659,7 @@ function renderHistory(){const el=$('aster-render-history');el.innerHTML=history
 function renderQueue(){const el=$('aster-render-queue');$('aster-render-count').textContent=jobs.length+' trabalhos';el.innerHTML=jobs.length?jobs.map(j=>`<div class="flex items-center justify-between gap-2 rounded border border-aster-border p-2"><div class="min-w-0"><p class="text-[11px] text-white truncate">${esc(j.name)}</p><p class="text-[10px] text-gray-500">${esc(j.state)}${j.error?' · '+esc(j.error):''}</p></div><div class="flex gap-2 shrink-0">${j.state==='queued'?`<button data-remove="${j.id}" class="text-[10px] text-red-300">Remover</button>`:''}</div></div>`).join(''):'<p class="text-[11px] text-gray-500">A fila está vazia.</p>';el.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const i=jobs.findIndex(x=>x.id===b.dataset.remove);if(i>=0&&jobs[i].state==='queued')jobs.splice(i,1);renderQueue()})}
 function setProgress(j,p,detail){const pct=Math.max(0,Math.min(100,Math.round(p*100)));$('aster-render-active-pct').textContent=pct+'%';$('aster-render-progress').style.width=pct+'%';$('aster-render-active-detail').textContent=detail||'Renderizando…';j.progress=pct}
 function add(){if(typeof kPrepare!=='function'||typeof kRecordRealtime!=='function'){return $('aster-render-status').textContent='Motor do Código K indisponível nesta sessão.'}if($('form-model-k')?.classList.contains('hidden'))return $('aster-render-status').textContent='Selecione o Modelo K antes de adicionar uma renderização.';const job={id:(crypto.randomUUID?.()||String(Date.now())+Math.random()),name:'Código K · '+now(),state:'queued',options:{format:$('aster-render-format').value,quality:$('aster-render-quality').value,fps:+$('aster-render-fps').value,scale:+$('aster-render-scale').value,bitrateMbps:+$('aster-render-bitrate').value}};jobs.push(job);renderQueue();$('aster-render-status').textContent='Trabalho adicionado à fila.';runNext()}
-async function runNext(){if(running)return;const job=jobs.find(x=>x.state==='queued');if(!job)return;running=true;job.state='running';renderQueue();$('aster-render-active').classList.remove('hidden');$('aster-render-active-name').textContent=job.name;setProgress(job,0,'Preparando a cena e os recursos…');try{if(typeof kPrepare!=='function'||typeof kRecordRealtime!=='function')throw Error('Motor de renderização do Código K não está disponível.');const S=await kPrepare();const quality=job.options.quality;S.quality=quality==='basic'?'low':quality==='medium'?'medium':quality==='ultra'?'ultra':'high';S.exportScale=job.options.scale;const cv=$('anim-canvas');cv.width=S.W;cv.height=S.H;cv.classList.remove('hidden');const result=await kRecordRealtime(S,$('aster-render-status'),{...job.options,filename:'editor-grafico-'+Date.now(),onProgress:(p,t,total)=>setProgress(job,p,`Quadro temporal ${t.toFixed(1)}s / ${total.toFixed(1)}s · ${job.options.fps} FPS`) });job.state='completed';job.bytes=result?.bytes||0;job.duration=result?.duration||0;job.ext=result?.ext||'';history.unshift({name:job.name,state:'Concluído',when:now(),bytes:job.bytes,duration:job.duration,ext:job.ext});$('aster-render-status').textContent='Renderização concluída. O arquivo foi enviado para download.';setProgress(job,1,'Arquivo finalizado e download iniciado.');}catch(e){job.state='failed';job.error=e?.message||String(e);history.unshift({name:job.name,state:'Falhou',when:now(),error:job.error});$('aster-render-status').textContent='Falha na renderização: '+job.error;setProgress(job,job.progress/100,'Falha: '+job.error)}finally{save();renderHistory();renderQueue();running=false;setTimeout(()=>{$('aster-render-active').classList.add('hidden');runNext()},700)}}
+async function runNext(){if(running)return;const job=jobs.find(x=>x.state==='queued');if(!job)return;running=true;job.state='running';renderQueue();$('aster-render-active').classList.remove('hidden');$('aster-render-active-name').textContent=job.name;setProgress(job,0,'Preparando a cena e os recursos…');try{if(typeof kPrepare!=='function'||typeof kRecordRealtime!=='function')throw Error('Motor de renderização do Código K não está disponível.');const S=await kPrepare();const quality=job.options.quality;S.quality=quality==='basic'?'low':quality==='medium'?'medium':quality==='ultra'?'ultra':'high';S.exportScale=job.options.scale;const cv=$('anim-canvas');cv.width=S.W;cv.height=S.H;cv.classList.remove('hidden');const result=await kRecordRealtime(S,$('aster-render-status'),{...job.options,filename:'editor-grafico-'+Date.now(),onProgress:(p,t,total)=>setProgress(job,p,`Quadro temporal ${t.toFixed(1)}s / ${total.toFixed(1)}s · ${job.options.fps} FPS`) });if(!result?.blob||!result.bytes||!Number.isFinite(result.duration)||!result.expectedDuration)throw Error('A exportação não retornou um arquivo validado.');job.state='completed';job.bytes=result.bytes;job.duration=result.duration;job.ext=result.ext||'';history.unshift({name:job.name,state:'Concluído',when:now(),bytes:job.bytes,duration:job.duration,ext:job.ext,frames:result.frames,fps:result.fps});$('aster-render-status').textContent='Renderização concluída. O arquivo foi enviado para download.';setProgress(job,1,'Arquivo finalizado e download iniciado.');}catch(e){job.state='failed';job.error=e?.message||String(e);history.unshift({name:job.name,state:'Falhou',when:now(),error:job.error});$('aster-render-status').textContent='Falha na renderização: '+job.error;setProgress(job,job.progress/100,'Falha: '+job.error)}finally{save();renderHistory();renderQueue();running=false;setTimeout(()=>{$('aster-render-active').classList.add('hidden');runNext()},700)}}
 $('aster-render-add').addEventListener('click',add);$('aster-render-preview').addEventListener('click',()=>{if($('form-model-k')?.classList.contains('hidden'))return $('aster-render-status').textContent='Selecione o Modelo K para abrir a prévia.';if(typeof kOpen==='function')kOpen(false);else $('aster-render-status').textContent='Prévia do Código K indisponível.'});$('aster-render-clear-history').addEventListener('click',()=>{history=[];save();renderHistory()});
 const canType=m=>!!(window.MediaRecorder&&typeof MediaRecorder.isTypeSupported==='function'&&MediaRecorder.isTypeSupported(m));const canMp4=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1','video/mp4'].some(canType),canWebm=['video/webm;codecs=vp9,opus','video/webm;codecs=vp9','video/webm;codecs=vp8,opus','video/webm'].some(canType);const supported=[...(canMp4?['MP4']:[]),...(canWebm?['WebM']:[])];$('aster-render-capability').textContent='Formatos detectados: '+(supported.join(' / ')||'nenhum MediaRecorder');$('aster-render-format').querySelector('option[value="mp4"]').disabled=!canMp4;$('aster-render-format').querySelector('option[value="webm"]').disabled=!canWebm;
 load();renderQueue();
