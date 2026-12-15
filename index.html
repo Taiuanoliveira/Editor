@@ -2238,10 +2238,10 @@ return {
             const targetCanvas = scale===1 ? $('anim-canvas') : document.createElement('canvas');
             if(scale!==1){targetCanvas.width=Math.round(W*scale);targetCanvas.height=Math.round(H*scale);}
             const ctx = targetCanvas.getContext('2d'); if(scale!==1)ctx.setTransform(scale,0,0,scale,0,0);
-            let actx = null, dest = null, rec = null, mime = '', chunks = [];
+            let actx = null, dest = null, rec = null, stream = null, mime = '', chunks = [];
             try {
                 if (cues.length || abuf) { const AC = window.AudioContext || window.webkitAudioContext; actx = new AC(); try { await Promise.race([actx.resume(), sleep(2500)]); } catch (e) {} dest = actx.createMediaStreamDestination(); const keep = actx.createOscillator(), kg = actx.createGain(); kg.gain.value = 0.0001; keep.connect(kg); kg.connect(dest); keep.start(); actx.__fx = kVol().fx; }
-                const stream = targetCanvas.captureStream(fps);
+                stream = targetCanvas.captureStream(fps);
                 if (dest) dest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
                 const candidates = dest ? ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'] : ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
                 const preferred = renderOptions.format || 'auto';
@@ -2265,7 +2265,7 @@ return {
                 const dur = await videoDuration(vb);
                 st.textContent = '✓ Vídeo baixado (' + fin.ext.toUpperCase() + (dest ? ', com som' : '') + (fin.fixed ? ', duração corrigida' : '') + '). Duração do arquivo: ' + (isFinite(dur) ? dur.toFixed(1) : '?') + ' s (esperado ' + total.toFixed(1) + ' s).' + (fin.fixed ? '' : ' ⚠ Não consegui corrigir o cabeçalho (' + (fin.err || 'sem motivo') + ').');
                 return {blob:vb, ext:fin.ext, mime, duration:dur, expectedDuration:total, fixed:!!fin.fixed, bytes:vb.size, hasAudio:!!dest};
-            } finally { if (actx) try { actx.close(); } catch (e) {} }
+            } finally { try { if (rec && rec.state === 'recording') rec.stop(); } catch (e) {} try { stream?.getTracks().forEach(track => track.stop()); } catch (e) {} if (actx) try { actx.close(); } catch (e) {} }
         }
         async function playScene(record) {
             if (!record) return kOpen(true);
@@ -3799,7 +3799,75 @@ $('ega-physics-reset')?.addEventListener('click',()=>{physRun=false;cancelAnimat
 $('ega-physics-impulse')?.addEventListener('click',()=>{bodies.forEach((b,i)=>{b.vx+=(i-1)*180-70;b.vy-=220+i*30});$('ega-physics-status').textContent='Impulso aplicado aos corpos.'});
 $('ega-physics-gravity')?.addEventListener('input',e=>{gravity=Number(e.target.value);$('ega-physics-gravity-value').textContent=gravity});
 $('ega-physics-bounce')?.addEventListener('input',e=>{bounce=Number(e.target.value);$('ega-physics-bounce-value').textContent=bounce.toFixed(2)});
-window.AsterPhysics2D=Object.freeze({createWorld(opts={}){let list=[],g=Number(opts.gravity??650);return{addBody(c={}){const b={x:Number(c.x)||0,y:Number(c.y)||0,w:Math.max(1,Number(c.width)||40),h:Math.max(1,Number(c.height)||40),vx:Number(c.vx)||0,vy:Number(c.vy)||0,m:Math.max(.001,Number(c.mass)||1),restitution:clamp(Number(c.restitution??.3),0,1),friction:clamp(Number(c.friction??.2),0,1),static:!!c.static};list.push(b);return b},step(dt){dt=clamp(Number(dt)||0,0,.05);for(const b of list){if(b.static)continue;b.vy+=g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];if(!overlap(a,b))continue;const dx=Math.min(a.x+a.w-b.x,b.x+b.w-a.x),dy=Math.min(a.y+a.h-b.y,b.y+b.h-a.y);if(dx<dy){const s=a.x+a.w/2<b.x+b.w/2?-1:1;a.x+=s*dx/2;b.x-=s*dx/2;const e=Math.min(a.restitution,b.restitution),v=(a.vx*a.m+b.vx*b.m)/(a.m+b.m);a.vx=(1+e)*v-e*a.vx;b.vx=(1+e)*v-e*b.vx}else{const s=a.y+a.h/2<b.y+b.h/2?-1:1;a.y+=s*dy/2;b.y-=s*dy/2;const e=Math.min(a.restitution,b.restitution),v=(a.vy*a.m+b.vy*b.m)/(a.m+b.m);a.vy=(1+e)*v-e*a.vy;b.vy=(1+e)*v-e*b.vy}}return list},get bodies(){return list},set gravity(v){g=Number(v)||0},get gravity(){return g}}},capabilities:['gravity','mass','aabb-collision','restitution','friction-parameter','impulses']});
+// API pública de física 2D: AABB com corpos estáticos, impulso normal e atrito tangencial.
+window.AsterPhysics2D=Object.freeze({
+  createWorld(opts={}){
+    let list=[];
+    let g=Number.isFinite(Number(opts.gravity))?Number(opts.gravity):650;
+    const clamp01=v=>Math.max(0,Math.min(1,Number(v)||0));
+    return {
+      addBody(c={}){
+        const b={
+          x:Number(c.x)||0,y:Number(c.y)||0,
+          w:Math.max(1,Number(c.width)||40),h:Math.max(1,Number(c.height)||40),
+          vx:Number(c.vx)||0,vy:Number(c.vy)||0,
+          m:Math.max(.001,Number(c.mass)||1),
+          restitution:clamp01(c.restitution??.3),
+          friction:clamp01(c.friction??.2),
+          static:!!c.static
+        };
+        list.push(b);return b;
+      },
+      step(dt){
+        dt=Math.max(0,Math.min(.05,Number(dt)||0));
+        for(const b of list){
+          if(b.static)continue;
+          b.vy+=g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+        }
+        for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
+          const a=list[i],b=list[j];
+          if((a.static&&b.static)||!overlap(a,b))continue;
+          const ox=Math.min(a.x+a.w-b.x,b.x+b.w-a.x);
+          const oy=Math.min(a.y+a.h-b.y,b.y+b.h-a.y);
+          const axis=ox<oy?'x':'y';
+          const normal=axis==='x'
+            ? (a.x+a.w/2<b.x+b.w/2?1:-1)
+            : (a.y+a.h/2<b.y+b.h/2?1:-1);
+          const penetration=axis==='x'?ox:oy;
+          const invA=a.static?0:1/a.m,invB=b.static?0:1/b.m,sum=invA+invB;
+          if(sum<=0)continue;
+          if(axis==='x'){
+            if(!a.static)a.x-=normal*penetration*invA/sum;
+            if(!b.static)b.x+=normal*penetration*invB/sum;
+          }else{
+            if(!a.static)a.y-=normal*penetration*invA/sum;
+            if(!b.static)b.y+=normal*penetration*invB/sum;
+          }
+          const va=axis==='x'?a.vx:a.vy,vb=axis==='x'?b.vx:b.vy;
+          const relative=(vb-va)*normal;
+          if(relative<0){
+            const e=Math.min(a.restitution,b.restitution);
+            const impulse=-(1+e)*relative/sum;
+            if(!a.static){if(axis==='x')a.vx-=impulse*invA*normal;else a.vy-=impulse*invA*normal}
+            if(!b.static){if(axis==='x')b.vx+=impulse*invB*normal;else b.vy+=impulse*invB*normal}
+            const tangentAxis=axis==='x'?'y':'x';
+            const ta=tangentAxis==='x'?a.vx:a.vy,tb=tangentAxis==='x'?b.vx:b.vy;
+            const jt=-(tb-ta)/sum;
+            const mu=Math.sqrt(a.friction*b.friction);
+            const frictionImpulse=Math.max(-impulse*mu,Math.min(impulse*mu,jt));
+            if(!a.static){if(tangentAxis==='x')a.vx-=frictionImpulse*invA;else a.vy-=frictionImpulse*invA}
+            if(!b.static){if(tangentAxis==='x')b.vx+=frictionImpulse*invB;else b.vy+=frictionImpulse*invB}
+          }
+        }
+        return list;
+      },
+      get bodies(){return list},
+      set gravity(v){g=Number.isFinite(Number(v))?Number(v):0},
+      get gravity(){return g}
+    };
+  },
+  capabilities:['gravity','mass','aabb-collision','restitution','static-bodies','friction-impulse','variable-timestep']
+});
 // Morphing with matching radial samples: polygon vertices are interpolated in object space.
 const mc=$('ega-morph-canvas'),mctx=mc?.getContext('2d');let morphValue=0,morphShape='circle',morphRAF=0;
 function radialPoints(kind,n=96){return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;if(kind==='circle')return [Math.cos(a)*105,Math.sin(a)*105];if(kind==='square'){const t=(i/n)*4,side=Math.floor(t),u=t-side,verts=[[-85,-85],[85,-85],[85,85],[-85,85],[-85,-85]],p=verts[side],q=verts[side+1];return[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]}if(kind==='star'){const r=(i%2===0)?110:48;return[Math.cos(a)*r,Math.sin(a)*r]}return[0,0]})}
