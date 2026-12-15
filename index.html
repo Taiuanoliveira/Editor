@@ -3465,6 +3465,46 @@ window.AsterRenderCenter=Object.freeze({version:'1.0.0',get queue(){return jobs.
 })();
 </script>
 
+<section id="ega-phase14-dashboard" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 border-t border-aster-border" aria-labelledby="ega-phase14-dashboard-title">
+ <div class="mb-5"><p class="text-[10px] tracking-[.28em] uppercase text-gray-500">Etapa 14 · visão operacional</p><h2 id="ega-phase14-dashboard-title" class="font-serif text-3xl text-white">Painel geral do editor</h2><p class="text-xs text-gray-400 mt-1">Resumo dinâmico das bibliotecas locais, projetos, renderização e persistência. Os números dependem dos módulos disponíveis neste navegador.</p></div>
+ <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2" aria-live="polite">
+  <div class="rounded-lg border border-aster-border bg-aster-deep p-3"><div id="ega14-project-count" class="text-xl text-white tabular-nums">—</div><div class="text-[10px] text-gray-500">Projetos</div></div>
+  <div class="rounded-lg border border-aster-border bg-aster-deep p-3"><div id="ega14-episode-count" class="text-xl text-white tabular-nums">—</div><div class="text-[10px] text-gray-500">Episódios</div></div>
+  <div class="rounded-lg border border-aster-border bg-aster-deep p-3"><div id="ega14-character-count" class="text-xl text-white tabular-nums">—</div><div class="text-[10px] text-gray-500">Personagens do projeto</div></div>
+  <div class="rounded-lg border border-aster-border bg-aster-deep p-3"><div id="ega14-style-count" class="text-xl text-white tabular-nums">—</div><div class="text-[10px] text-gray-500">Estilos salvos</div></div>
+  <div class="rounded-lg border border-aster-border bg-aster-deep p-3"><div id="ega14-audio-count" class="text-xl text-white tabular-nums">—</div><div class="text-[10px] text-gray-500">Áudios vinculados</div></div>
+  <div class="rounded-lg border border-aster-border bg-aster-deep p-3"><div id="ega14-render-count" class="text-xl text-white tabular-nums">—</div><div class="text-[10px] text-gray-500">Renderizações na fila</div></div>
+ </div>
+ <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+  <div class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3"><div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">Atalhos de trabalho</h3><button id="ega14-refresh" type="button" class="rounded border border-aster-border px-3 py-1.5 text-[10px] text-white">Atualizar painel</button></div>
+   <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+    <button type="button" data-ega14-jump="ega-project-library" class="rounded border border-aster-border px-3 py-2 text-[11px] text-gray-200 hover:text-white">Projetos</button>
+    <button type="button" data-ega14-jump="aster-audio-studio" class="rounded border border-aster-border px-3 py-2 text-[11px] text-gray-200 hover:text-white">Biblioteca de áudio</button>
+    <button type="button" data-ega14-jump="aster-character-studio" class="rounded border border-aster-border px-3 py-2 text-[11px] text-gray-200 hover:text-white">Personagens</button>
+    <button type="button" data-ega14-jump="aster-render-center" class="rounded border border-aster-border px-3 py-2 text-[11px] text-gray-200 hover:text-white">Renderização</button>
+    <button type="button" data-ega14-jump="aster-postproduction" class="rounded border border-aster-border px-3 py-2 text-[11px] text-gray-200 hover:text-white">Pós-produção</button>
+    <button type="button" data-ega14-jump="ega-persistence" class="rounded border border-aster-border px-3 py-2 text-[11px] text-gray-200 hover:text-white">Persistência</button>
+   </div>
+   <div class="border-t border-aster-border pt-3"><h4 class="text-xs font-semibold text-white mb-2">Projetos atualizados recentemente</h4><div id="ega14-recent-projects" class="space-y-2 text-[11px] text-gray-400">Carregando biblioteca…</div></div>
+  </div>
+  <div class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3"><h3 class="text-sm font-semibold text-white">Estado operacional</h3>
+   <div class="grid grid-cols-2 gap-2 text-[11px]"><div class="rounded border border-aster-border p-3"><div id="ega14-autosave" class="text-white font-semibold">Verificando…</div><div class="text-gray-500 mt-1">Autosave local</div></div><div class="rounded border border-aster-border p-3"><div id="ega14-snapshots" class="text-white font-semibold">Verificando…</div><div class="text-gray-500 mt-1">Pontos de restauração</div></div><div class="rounded border border-aster-border p-3"><div id="ega14-storage" class="text-white font-semibold">Verificando…</div><div class="text-gray-500 mt-1">Uso de armazenamento</div></div><div class="rounded border border-aster-border p-3"><div id="ega14-render-errors" class="text-white font-semibold">—</div><div class="text-gray-500 mt-1">Falhas no histórico de render</div></div></div>
+   <p id="ega14-dashboard-note" class="text-[10px] text-gray-500" role="status">Os indicadores são leituras locais; não representam sincronização remota nem disponibilidade de conta.</p>
+  </div>
+ </div>
+</section>
+
+<section id="ega-phase14-monetization" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 border-t border-aster-border" aria-labelledby="ega-phase14-money-title">
+ <div class="mb-5"><p class="text-[10px] tracking-[.28em] uppercase text-gray-500">Etapa 14 · planejamento comercial</p><h2 id="ega-phase14-money-title" class="font-serif text-3xl text-white">Estratégia de monetização</h2><p class="text-xs text-gray-400 mt-1">Planejamento de produto e negócio. Nenhuma cobrança, assinatura ou venda está ativa nesta versão.</p></div>
+ <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-2"><h3 class="text-sm font-semibold text-white">Plano gratuito</h3><p class="text-[11px] text-gray-400">Porta de entrada para criação e aprendizado.</p><ul class="list-disc pl-4 text-[10px] text-gray-400 space-y-1"><li>Ferramentas essenciais e biblioteca inicial.</li><li>Limites de projetos e renderização definidos após medir custos.</li><li>Exportações compatíveis com o dispositivo.</li></ul><p class="text-[10px] text-gray-500">Limites e preço: a definir após testes de uso.</p></article>
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-2"><h3 class="text-sm font-semibold text-white">Plano Pro / Profissional</h3><p class="text-[11px] text-gray-400">Capacidade ampliada para uso profissional.</p><ul class="list-disc pl-4 text-[10px] text-gray-400 space-y-1"><li>Mais projetos e capacidade de armazenamento.</li><li>Ferramentas avançadas e biblioteca ampliada.</li><li>Perfis de exportação e renderização adicionais, conforme suporte real.</li></ul><p class="text-[10px] text-gray-500">Benefícios e preço: dependem de custos e validação.</p></article>
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-2"><h3 class="text-sm font-semibold text-white">Créditos de renderização</h3><p class="text-[11px] text-gray-400">Somente se houver renderização em nuvem com custo mensurável.</p><ul class="list-disc pl-4 text-[10px] text-gray-400 space-y-1"><li>Medir tempo de CPU/GPU, memória, resolução e duração.</li><li>Calcular custo unitário e margem antes de definir consumo.</li><li>Exibir estimativa, saldo, histórico e confirmação antes do uso.</li></ul><p class="text-[10px] text-gray-500">Não há créditos fictícios ou saldo comercial.</p></article>
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-2"><h3 class="text-sm font-semibold text-white">Marketplace e licenças</h3><p class="text-[11px] text-gray-400">Possível ecossistema de criadores.</p><ul class="list-disc pl-4 text-[10px] text-gray-400 space-y-1"><li>Estilos, personagens, modelos, animações e presets.</li><li>Licenças pessoais e comerciais com termos explícitos.</li><li>Comissão, moderação, reembolso e repasse a criadores.</li></ul><p class="text-[10px] text-gray-500">Venda e comissão: não implementadas.</p></article>
+ </div>
+ <div class="rounded-xl border border-aster-border bg-aster-deep p-4 mt-4 space-y-2"><h3 class="text-sm font-semibold text-white">Viabilidade econômica e pré-requisitos</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px] text-gray-400"><div><strong class="text-gray-200">Centros de custo a medir</strong><ul class="list-disc pl-4 mt-1 space-y-1"><li>Hospedagem do frontend e tráfego.</li><li>Banco de dados, autenticação e armazenamento de mídia.</li><li>Renderização em nuvem, transferência e retenção de arquivos.</li><li>Serviços externos, suporte, manutenção e taxas de pagamento.</li></ul></div><div><strong class="text-gray-200">Fontes potenciais de receita</strong><ul class="list-disc pl-4 mt-1 space-y-1"><li>Assinatura Pro.</li><li>Créditos para processamento remoto medido.</li><li>Comissão sobre itens vendidos no marketplace.</li><li>Licenças comerciais de recursos e bibliotecas.</li></ul></div></div><p class="text-[10px] text-amber-200">Valores, preços, margens e comissão permanecem em aberto: faltam cotação do provedor, volume de usuários, perfil de uso, custos reais de renderização e validação jurídica/licenças. Não foram inventados valores financeiros.</p><p class="text-[10px] text-gray-500">Bloqueios antes de cobrar: autenticação e backend confiáveis, controle de acesso no servidor, provedor de pagamentos, política de privacidade, termos, cancelamento/reembolso, segurança e suporte. A Etapa 12 ainda não possui login real nem sincronização remota configurados.</p></div>
+</section>
+
 <section id="ega-project-library" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 border-t border-aster-border" aria-labelledby="ega-project-title">
   <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
     <div><p class="text-[10px] tracking-[.28em] uppercase text-gray-500">Etapa 11 · organização</p><h2 id="ega-project-title" class="font-serif text-3xl text-white">Biblioteca de projetos</h2><p class="text-xs text-gray-400 mt-1">Organize trabalhos independentes ou séries com temporadas e episódios. Os registros ficam neste navegador.</p></div>
@@ -3636,6 +3676,33 @@ $('ega-k-security-scan')?.addEventListener('click',scanCode);
 renderDiagnostics();
 window.addEventListener('webglcontextlost',e=>{e.preventDefault();const el=$('phase2-3d-status');if(el)el.textContent='O contexto WebGL foi perdido. Tente reinicializar a cena; o navegador pode ter liberado recursos gráficos.'},true);
 window.addEventListener('webglcontextrestored',()=>{const el=$('phase2-3d-status');if(el)el.textContent='Contexto WebGL restaurado. Reinicialize a cena para reconstruir os recursos.'},true);
+})();
+</script>
+
+
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const readArray=(key)=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}};
+const set=(id,value)=>{const el=$(id);if(el)el.textContent=String(value)};
+function refresh(){
+ let projects=[];try{projects=window.EditorProjectLibrary?.projects||[]}catch(_){}
+ const episodes=projects.reduce((n,p)=>n+(Array.isArray(p.seasons)?p.seasons.reduce((m,s)=>m+(Array.isArray(s.episodes)?s.episodes.length:0),0):0),0);
+ const chars=readArray('aster.project.characters.v1');
+ let styles=[];try{styles=window.AsterStyleLibrary?.getSaved?.()||readArray('aster.phase2.styles.v2')}catch(_){styles=readArray('aster.phase2.styles.v2')}
+ const audios=readArray('aster.audio.project.v1');
+ let queue=[],history=[];try{queue=window.AsterRenderCenter?.queue||[];history=window.AsterRenderCenter?.history||[]}catch(_){}
+ set('ega14-project-count',projects.length);set('ega14-episode-count',episodes);set('ega14-character-count',chars.length);set('ega14-style-count',styles.length);set('ega14-audio-count',audios.length);set('ega14-render-count',queue.filter(x=>['queued','running'].includes(x.state)).length);set('ega14-render-errors',history.filter(x=>/falh|error/i.test(String(x.state))).length);
+ const recent=$('ega14-recent-projects');if(recent){const sorted=[...projects].sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''))).slice(0,4);recent.innerHTML=sorted.length?sorted.map(p=>{const name=document.createElement('span');name.textContent=p.name||'Projeto sem nome';const date=document.createElement('span');date.className='text-gray-600';date.textContent=p.updatedAt?new Date(p.updatedAt).toLocaleDateString():'—';const row=document.createElement('div');row.className='flex justify-between gap-3 border-b border-aster-border/70 pb-1';row.append(name,date);return row.outerHTML}).join(''):'Nenhum projeto cadastrado ainda.'}
+ const auto=$('ega-persist-state')?.textContent?.trim();set('ega14-autosave',auto&&auto!=='Inicializando…'?auto:'Verifique a central');
+ const note=$('ega14-dashboard-note');if(note)note.textContent='Indicadores locais atualizados em '+new Date().toLocaleTimeString()+'. Dados de projetos, personagens, estilos e áudios podem estar em armazenamentos diferentes.';
+ try{if(navigator.storage?.estimate)navigator.storage.estimate().then(x=>set('ega14-storage',x.usage!=null?`${(x.usage/1048576).toFixed(1)} MB`:'Indisponível')).catch(()=>set('ega14-storage','Indisponível'));else set('ega14-storage','API indisponível')}catch(_){set('ega14-storage','Indisponível')}
+ try{if(!('indexedDB'in window)){set('ega14-snapshots','Não suportado')}else if(typeof indexedDB.databases==='function'){indexedDB.databases().then(list=>{if(!list.some(x=>x.name==='ega-persistence-v1')){set('ega14-snapshots','0');return}const req=indexedDB.open('ega-persistence-v1');req.onsuccess=()=>{const db=req.result;if(!db.objectStoreNames.contains('snapshots')){set('ega14-snapshots','Indisponível');db.close();return}const tx=db.transaction('snapshots','readonly'),q=tx.objectStore('snapshots').count();q.onsuccess=()=>set('ega14-snapshots',q.result);q.onerror=()=>set('ega14-snapshots','Indisponível');tx.oncomplete=()=>db.close()};req.onerror=()=>set('ega14-snapshots','Indisponível')}).catch(()=>set('ega14-snapshots','Indisponível'))}else{set('ega14-snapshots','Ver na central de persistência')}}catch(_){set('ega14-snapshots','Indisponível')}
+}
+$('ega14-refresh')?.addEventListener('click',refresh);
+document.querySelectorAll('[data-ega14-jump]').forEach(b=>b.addEventListener('click',()=>{const target=$(b.dataset.ega14Jump);target?.scrollIntoView({behavior:'smooth',block:'start'})}));
+window.addEventListener('storage',refresh);window.addEventListener('ega:project-library-updated',refresh);window.addEventListener('aster:character-added',refresh);window.addEventListener('aster:audio-insert-request',refresh);
+refresh();setTimeout(refresh,1200);
 })();
 </script>
 
