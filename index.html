@@ -88,8 +88,8 @@
                     <path d="M50,0 C52,35 65,48 100,50 C65,52 52,65 50,100 C48,65 35,52 0,50 C35,48 48,35 50,0 Z"/>
                 </svg>
                 <div class="flex flex-col">
-                    <span class="text-xs uppercase tracking-[0.3em] text-gray-400 font-semibold leading-none" id="hdr-n1">REVISTA</span>
-                    <span class="font-serif text-xl tracking-wider text-white font-bold leading-none" id="hdr-n2">ASTER</span>
+                    <span class="text-xs uppercase tracking-[0.3em] text-gray-400 font-semibold leading-none" id="hdr-n1">EDITOR</span>
+                    <span class="font-serif text-xl tracking-wider text-white font-bold leading-none" id="hdr-n2">GRÁFICO</span>
                 </div>
                 <span class="hidden sm:inline-block border-l border-aster-border h-6 mx-2"></span>
                 <span class="hidden sm:inline-block text-xs uppercase tracking-widest text-gray-400">Editor Gráfico Audiovisual · Fase 2</span>
@@ -2165,7 +2165,18 @@ return {
             if (!code) throw new Error('a caixa de código está vazia. Toque em "Colar código".');
             const T = makeToolkit(W, H), requestedQuality = ($('input-k-quality') || {}).value || 'high', quality = requestedQuality === 'auto' ? (Number(navigator.deviceMemory || 4) <= 2 || Number(navigator.hardwareConcurrency || 4) <= 2 ? 'low' : Number(navigator.deviceMemory || 4) <= 4 || Number(navigator.hardwareConcurrency || 4) <= 4 ? 'medium' : 'high') : requestedQuality, exportProfile = T.renderProfile(quality, true); T.exportProfile = exportProfile; T.exportQuality = quality; T.requestedQuality = requestedQuality; let sc;
             if (code.length > 256000) throw new Error('o código excede o limite de 256 KB para esta execução. Divida a cena em módulos menores.');
-            try { sc = new Function('T', code)(T); } catch (e) { throw new Error('o código tem um erro: ' + (e.message || e)); }
+            // Defesa em profundidade limitada: bloqueia APIs globais de maior risco no código K.
+            // Isto NÃO é um sandbox isolado; código hostil ainda exige execução em iframe/worker dedicado.
+            const blockedK = [
+                [/\b(?:window|document|globalThis|self|top|parent|opener)\b/, 'acesso ao contexto global/DOM'],
+                [/\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|importScripts)\b/, 'acesso de rede ou importação dinâmica'],
+                [/\b(?:localStorage|sessionStorage|indexedDB|caches)\b/, 'acesso a armazenamento do navegador'],
+                [/\b(?:eval|Function|Worker|SharedWorker)\b/, 'execução dinâmica ou criação de worker'],
+                [/\bdocument\s*\./, 'acesso ao DOM']
+            ];
+            const blocked = blockedK.find(([re]) => re.test(code));
+            if (blocked) throw new Error('execução bloqueada por segurança: foi detectado ' + blocked[1] + '. O Código K deve utilizar o toolkit T. O filtro reduz riscos comuns, mas não substitui sandbox real.');
+            try { sc = new Function('T', '"use strict";\n' + code)(T); } catch (e) { throw new Error('o código tem um erro: ' + (e.message || e)); }
             if (!sc || typeof sc.draw !== 'function' || !(sc.duration > 0)) throw new Error('a cena precisa devolver { duration, draw(c, t) }.');
             try { await Promise.all([document.fonts.load('700 40px Montserrat'), document.fonts.load('600 40px Montserrat'), document.fonts.load('800 40px Montserrat')]); } catch (e) {}
             const abuf = K_AUDIO ? K_AUDIO.buf : null, off = numOr($('input-k-offset').value, 0), fo = { mode: $('input-k-follow').value, when: $('input-k-when').value, text: '' };
@@ -3710,6 +3721,100 @@ $('ega14-refresh')?.addEventListener('click',refresh);
 document.querySelectorAll('[data-ega14-jump]').forEach(b=>b.addEventListener('click',()=>{const target=$(b.dataset.ega14Jump);target?.scrollIntoView({behavior:'smooth',block:'start'})}));
 window.addEventListener('storage',refresh);window.addEventListener('ega:project-library-updated',refresh);window.addEventListener('aster:character-added',refresh);window.addEventListener('aster:audio-insert-request',refresh);
 refresh();setTimeout(refresh,1200);
+})();
+</script>
+
+
+
+<section id="ega-phase2-integration-lab" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 border-t border-aster-border" aria-labelledby="ega-phase2-integration-title">
+ <div class="mb-5"><p class="text-[10px] tracking-[.28em] uppercase text-sky-300">Fase 2 · integração funcional</p><h2 id="ega-phase2-integration-title" class="font-serif text-3xl text-white">Laboratório de composição, física e morphing</h2><p class="text-xs text-gray-400 mt-1">Ferramentas locais executáveis para composição 2D sobre a cena 3D, simulação física 2D, morphing geométrico e análise objetiva de imagem.</p></div>
+ <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3">
+   <div><h3 class="text-sm font-semibold text-white">Compositor híbrido 2D + 3D</h3><p class="text-[10px] text-gray-500">Adiciona texto e imagens à camada Canvas 2D sobreposta ao canvas WebGL existente.</p></div>
+   <div class="grid grid-cols-2 gap-2">
+    <label class="text-[10px] text-gray-300 col-span-2">Texto<input id="ega-hybrid-text" maxlength="180" value="Título da cena" class="mt-1 w-full rounded border border-aster-border bg-black px-2 py-2 text-xs text-white"></label>
+    <label class="text-[10px] text-gray-300">Posição X (%)<input id="ega-hybrid-x" type="number" min="0" max="100" value="50" class="mt-1 w-full rounded border border-aster-border bg-black px-2 py-2 text-xs text-white"></label>
+    <label class="text-[10px] text-gray-300">Posição Y (%)<input id="ega-hybrid-y" type="number" min="0" max="100" value="18" class="mt-1 w-full rounded border border-aster-border bg-black px-2 py-2 text-xs text-white"></label>
+    <label class="text-[10px] text-gray-300">Tamanho<input id="ega-hybrid-size" type="number" min="8" max="120" value="32" class="mt-1 w-full rounded border border-aster-border bg-black px-2 py-2 text-xs text-white"></label>
+    <label class="text-[10px] text-gray-300">Cor<input id="ega-hybrid-color" type="color" value="#ffffff" class="mt-1 h-9 w-full rounded border border-aster-border bg-black"></label>
+   </div>
+   <div class="flex flex-wrap gap-2"><button id="ega-hybrid-add-text" class="rounded bg-white px-3 py-2 text-xs font-semibold text-black">Adicionar texto</button><label class="rounded border border-aster-border px-3 py-2 text-xs text-white cursor-pointer">Adicionar imagem<input id="ega-hybrid-image" type="file" accept="image/*" class="hidden"></label><button id="ega-hybrid-clear" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Limpar camada</button></div>
+   <div id="ega-hybrid-items" class="max-h-28 space-y-1 overflow-auto text-[10px] text-gray-400">Nenhum elemento adicional.</div>
+   <p id="ega-hybrid-lab-status" class="text-[10px] text-gray-400" role="status">Aguardando elementos.</p>
+  </article>
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3">
+   <div><h3 class="text-sm font-semibold text-white">Física 2D · corpos rígidos simples</h3><p class="text-[10px] text-gray-500">Simulação local com gravidade, massa, atrito, elasticidade, colisões AABB e força aplicada.</p></div>
+   <canvas id="ega-physics-canvas" width="720" height="340" class="w-full rounded border border-aster-border bg-[#10151e]" style="max-height:260px"></canvas>
+   <div class="grid grid-cols-2 gap-3">
+    <label class="text-[10px] text-gray-300">Gravidade <output id="ega-physics-gravity-value">650</output><input id="ega-physics-gravity" type="range" min="0" max="1400" value="650" class="w-full"></label>
+    <label class="text-[10px] text-gray-300">Elasticidade <output id="ega-physics-bounce-value">0.35</output><input id="ega-physics-bounce" type="range" min="0" max="1" step=".05" value=".35" class="w-full"></label>
+   </div>
+   <div class="flex flex-wrap gap-2"><button id="ega-physics-play" class="rounded bg-white px-3 py-2 text-xs font-semibold text-black">▶ Iniciar</button><button id="ega-physics-reset" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Reiniciar</button><button id="ega-physics-impulse" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Aplicar impulso</button></div>
+   <p id="ega-physics-status" class="text-[10px] text-gray-400" role="status">Simulação parada.</p>
+  </article>
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3">
+   <div><h3 class="text-sm font-semibold text-white">Morphing geométrico 2D</h3><p class="text-[10px] text-gray-500">Interpolação real entre conjuntos correspondentes de pontos; não é apenas mudança de escala ou filtro.</p></div>
+   <canvas id="ega-morph-canvas" width="720" height="300" class="w-full rounded border border-aster-border bg-[#10151e]" style="max-height:230px"></canvas>
+   <label class="block text-[10px] text-gray-300">Interpolação <output id="ega-morph-value">0%</output><input id="ega-morph-amount" type="range" min="0" max="1" step=".01" value="0" class="w-full"></label>
+   <div class="flex flex-wrap gap-2"><button id="ega-morph-play" class="rounded bg-white px-3 py-2 text-xs font-semibold text-black">▶ Animar morph</button><button id="ega-morph-reset" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Voltar ao início</button><select id="ega-morph-shape" class="rounded border border-aster-border bg-black px-2 py-2 text-xs text-white"><option value="circle">Círculo → quadrado</option><option value="star">Estrela → círculo</option></select></div>
+   <p id="ega-morph-status" class="text-[10px] text-gray-400" role="status">Morphing pronto.</p>
+  </article>
+  <article class="rounded-xl border border-aster-border bg-aster-deep p-4 space-y-3">
+   <div><h3 class="text-sm font-semibold text-white">Analisador visual de imagem</h3><p class="text-[10px] text-gray-500">Mede brilho médio, contraste RMS, distribuição RGB e proporção de bordas por gradiente. Não identifica semanticamente objetos.</p></div>
+   <label class="block rounded border border-dashed border-aster-border p-4 text-center text-xs text-gray-300 cursor-pointer">Selecionar imagem para análise<input id="ega-visual-file" type="file" accept="image/*" class="hidden"></label>
+   <canvas id="ega-visual-preview" width="640" height="360" class="w-full rounded border border-aster-border bg-black" style="max-height:190px;object-fit:contain"></canvas>
+   <div id="ega-visual-results" class="grid grid-cols-2 gap-2 text-[10px] text-gray-400"><p>Selecione uma imagem.</p></div>
+   <p id="ega-visual-status" class="text-[10px] text-gray-400" role="status">A análise ocorre localmente no navegador.</p>
+  </article>
+ </div>
+</section>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Hybrid compositor: independent overlay elements are drawn over the WebGL canvas.
+const hybrid={items:[],overlay:null,ctx:null,ro:null};
+function initHybrid(){
+ const base=$('phase2-3d-canvas');if(!base)return;
+ const ensure=()=>{hybrid.overlay=document.getElementById('phase2-hybrid-overlay');if(hybrid.overlay)hybrid.ctx=hybrid.overlay.getContext('2d')};
+ ensure();if(!hybrid.overlay){const wrap=document.createElement('div');wrap.style.cssText='position:relative;width:100%';base.parentNode.insertBefore(wrap,base);wrap.appendChild(base);const c=document.createElement('canvas');c.id='phase2-hybrid-overlay';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';wrap.appendChild(c);hybrid.overlay=c;hybrid.ctx=c.getContext('2d')}
+ const resize=()=>{const r=base.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);hybrid.overlay.width=Math.max(2,Math.round(r.width*d));hybrid.overlay.height=Math.max(2,Math.round(r.height*d));hybrid.ctx.setTransform(d,0,0,d,0,0);drawHybrid()};const manager=window.EditorSceneManager;if(manager&&typeof manager.drawOverlay==='function'&&!manager.drawOverlay.__egaWrapped){const original=manager.drawOverlay;const wrapped=()=>{original();drawHybrid()};wrapped.__egaWrapped=true;manager.drawOverlay=wrapped;}
+ if(typeof ResizeObserver!=='undefined'){hybrid.ro=new ResizeObserver(resize);hybrid.ro.observe(base)}window.addEventListener('resize',resize);resize();
+}
+function drawHybrid(){if(!hybrid.ctx||!hybrid.overlay)return;const c=hybrid.ctx,r=hybrid.overlay.getBoundingClientRect();c.clearRect(0,0,r.width,r.height);for(const it of hybrid.items){if(!it.visible)continue;const x=it.x*r.width/100,y=it.y*r.height/100;c.save();if(it.type==='text'){c.font=`${it.weight||700} ${it.size||32}px ${it.font||'Inter, sans-serif'}`;c.textAlign=it.align||'center';c.textBaseline='middle';c.shadowColor='rgba(0,0,0,.65)';c.shadowBlur=5;c.fillStyle=it.color||'#fff';c.fillText(it.text,x,y,Math.max(80,r.width*.9))}else if(it.type==='image'&&it.image){const w=it.width||Math.min(r.width*.3,240),h=w*(it.image.height/it.image.width);c.globalAlpha=it.opacity??1;c.drawImage(it.image,x-w/2,y-h/2,w,h)}c.restore()}}
+function hybridAddText(v){const item={id:crypto.randomUUID?.()||String(Date.now()+Math.random()),type:'text',text:String(v.text||'Texto'),x:clamp(Number(v.x)||50,0,100),y:clamp(Number(v.y)||50,0,100),size:clamp(Number(v.size)||32,8,120),color:v.color||'#fff',weight:700,visible:true};hybrid.items.push(item);drawHybrid();renderHybridItems();return item}
+function renderHybridItems(){const root=$('ega-hybrid-items');if(!root)return;root.innerHTML=hybrid.items.length?hybrid.items.map((x,i)=>`<div class="flex items-center justify-between gap-2 border-b border-aster-border py-1"><span class="truncate">${esc(x.type==='text'?x.text:'Imagem '+(i+1))} · ${Math.round(x.x)}, ${Math.round(x.y)}%</span><button data-hybrid-remove="${esc(x.id)}" class="text-red-300 underline">Remover</button></div>`).join(''):'Nenhum elemento adicional.';root.querySelectorAll('[data-hybrid-remove]').forEach(b=>b.onclick=()=>{hybrid.items=hybrid.items.filter(x=>x.id!==b.dataset.hybridRemove);drawHybrid();renderHybridItems()})}
+$('ega-hybrid-add-text')?.addEventListener('click',()=>{const text=$('ega-hybrid-text').value.trim();if(!text)return $('ega-hybrid-lab-status').textContent='Digite o texto antes de adicionar.';hybridAddText({text,x:$('ega-hybrid-x').value,y:$('ega-hybrid-y').value,size:$('ega-hybrid-size').value,color:$('ega-hybrid-color').value});$('ega-hybrid-lab-status').textContent='Texto composto sobre a cena 3D.'});
+$('ega-hybrid-image')?.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/'))return;const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{URL.revokeObjectURL(url);hybrid.items.push({id:crypto.randomUUID?.()||String(Date.now()),type:'image',image:img,x:50,y:50,width:Math.min(240,img.width),visible:true});drawHybrid();renderHybridItems();$('ega-hybrid-lab-status').textContent='Imagem adicionada à camada híbrida.'};img.onerror=()=>$('ega-hybrid-lab-status').textContent='Não foi possível decodificar a imagem.';img.src=url;e.target.value=''});
+$('ega-hybrid-clear')?.addEventListener('click',()=>{hybrid.items=[];drawHybrid();renderHybridItems();$('ega-hybrid-lab-status').textContent='Camada de elementos adicionais limpa.'});
+window.EditorHybridComposer=Object.freeze({addText:hybridAddText,addImage(img,opts={}){if(!(img instanceof HTMLImageElement||img instanceof HTMLCanvasElement))throw new TypeError('Informe um elemento de imagem ou canvas.');const x={id:crypto.randomUUID?.()||String(Date.now()),type:'image',image:img,x:opts.x??50,y:opts.y??50,width:opts.width??200,visible:true};hybrid.items.push(x);drawHybrid();renderHybridItems();return x},remove(id){hybrid.items=hybrid.items.filter(x=>x.id!==id);drawHybrid();renderHybridItems()},clear(){hybrid.items=[];drawHybrid();renderHybridItems()},render:drawHybrid,get layers(){return hybrid.items.map(({image,...x})=>({...x}))}});
+// 2D rigid-body demo/API: AABB broad phase and impulse response with restitution and friction.
+const physCanvas=$('ega-physics-canvas'),pc=physCanvas?.getContext('2d');let bodies=[],physRun=false,physRAF=0,physLast=0,gravity=650,bounce=.35;
+function resetPhysics(){bodies=[{x:75,y:28,w:58,h:58,vx:110,vy:0,m:1,color:'#56b4d3'},{x:210,y:12,w:76,h:44,vx:-45,vy:0,m:1.5,color:'#d58c55'},{x:360,y:5,w:48,h:72,vx:25,vy:0,m:.8,color:'#8fc58a'}];drawPhysics()}
+function drawPhysics(){if(!pc)return;const w=physCanvas.width,h=physCanvas.height;pc.clearRect(0,0,w,h);pc.fillStyle='#10151e';pc.fillRect(0,0,w,h);pc.fillStyle='#293442';pc.fillRect(0,h-18,w,18);for(const b of bodies){pc.save();pc.fillStyle=b.color;pc.fillRect(b.x,b.y,b.w,b.h);pc.strokeStyle='rgba(255,255,255,.5)';pc.strokeRect(b.x,b.y,b.w,b.h);pc.restore()}}
+function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function stepPhysics(dt){const h=physCanvas.height;for(const b of bodies){b.vy+=gravity*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)*bounce}if(b.x+b.w>physCanvas.width){b.x=physCanvas.width-b.w;b.vx=-Math.abs(b.vx)*bounce}if(b.y+b.h>h-18){b.y=h-18-b.h;b.vy=-Math.abs(b.vy)*bounce;if(Math.abs(b.vy)<18)b.vy=0;b.vx*=Math.max(0,1-.7*dt)}}for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i],b=bodies[j];if(!overlap(a,b))continue;const ox=Math.min(a.x+a.w-b.x,b.x+b.w-a.x),oy=Math.min(a.y+a.h-b.y,b.y+b.h-a.y);if(ox<oy){const sign=(a.x+a.w/2)<(b.x+b.w/2)?-1:1,imp=(a.vx-b.vx)*bounce;a.x+=sign*ox/2;b.x-=sign*ox/2;a.vx-=imp*b.m/(a.m+b.m);b.vx+=imp*a.m/(a.m+b.m)}else{const sign=(a.y+a.h/2)<(b.y+b.h/2)?-1:1;a.y+=sign*oy/2;b.y-=sign*oy/2;if(sign<0&&a.vy>b.vy){const v=a.vy;a.vy=b.vy-bounce*(v-b.vy);b.vy=v-bounce*(v-b.vy)}else if(sign>0&&b.vy>a.vy){const v=b.vy;b.vy=a.vy-bounce*(v-a.vy);a.vy=v-bounce*(v-a.vy)}}}}
+function physicsTick(now){if(!physRun)return;const dt=Math.min(.033,Math.max(0,(now-physLast)/1000));physLast=now;stepPhysics(dt);drawPhysics();physRAF=requestAnimationFrame(physicsTick)}
+$('ega-physics-play')?.addEventListener('click',()=>{physRun=!physRun;$('ega-physics-play').textContent=physRun?'Ⅱ Pausar':'▶ Iniciar';$('ega-physics-status').textContent=physRun?'Simulação em execução.':'Simulação pausada.';if(physRun){physLast=performance.now();physRAF=requestAnimationFrame(physicsTick)}else cancelAnimationFrame(physRAF)});
+$('ega-physics-reset')?.addEventListener('click',()=>{physRun=false;cancelAnimationFrame(physRAF);$('ega-physics-play').textContent='▶ Iniciar';resetPhysics();$('ega-physics-status').textContent='Corpos reiniciados.'});
+$('ega-physics-impulse')?.addEventListener('click',()=>{bodies.forEach((b,i)=>{b.vx+=(i-1)*180-70;b.vy-=220+i*30});$('ega-physics-status').textContent='Impulso aplicado aos corpos.'});
+$('ega-physics-gravity')?.addEventListener('input',e=>{gravity=Number(e.target.value);$('ega-physics-gravity-value').textContent=gravity});
+$('ega-physics-bounce')?.addEventListener('input',e=>{bounce=Number(e.target.value);$('ega-physics-bounce-value').textContent=bounce.toFixed(2)});
+window.AsterPhysics2D=Object.freeze({createWorld(opts={}){let list=[],g=Number(opts.gravity??650);return{addBody(c={}){const b={x:Number(c.x)||0,y:Number(c.y)||0,w:Math.max(1,Number(c.width)||40),h:Math.max(1,Number(c.height)||40),vx:Number(c.vx)||0,vy:Number(c.vy)||0,m:Math.max(.001,Number(c.mass)||1),restitution:clamp(Number(c.restitution??.3),0,1),friction:clamp(Number(c.friction??.2),0,1),static:!!c.static};list.push(b);return b},step(dt){dt=clamp(Number(dt)||0,0,.05);for(const b of list){if(b.static)continue;b.vy+=g*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j];if(!overlap(a,b))continue;const dx=Math.min(a.x+a.w-b.x,b.x+b.w-a.x),dy=Math.min(a.y+a.h-b.y,b.y+b.h-a.y);if(dx<dy){const s=a.x+a.w/2<b.x+b.w/2?-1:1;a.x+=s*dx/2;b.x-=s*dx/2;const e=Math.min(a.restitution,b.restitution),v=(a.vx*a.m+b.vx*b.m)/(a.m+b.m);a.vx=(1+e)*v-e*a.vx;b.vx=(1+e)*v-e*b.vx}else{const s=a.y+a.h/2<b.y+b.h/2?-1:1;a.y+=s*dy/2;b.y-=s*dy/2;const e=Math.min(a.restitution,b.restitution),v=(a.vy*a.m+b.vy*b.m)/(a.m+b.m);a.vy=(1+e)*v-e*a.vy;b.vy=(1+e)*v-e*b.vy}}return list},get bodies(){return list},set gravity(v){g=Number(v)||0},get gravity(){return g}}},capabilities:['gravity','mass','aabb-collision','restitution','friction-parameter','impulses']});
+// Morphing with matching radial samples: polygon vertices are interpolated in object space.
+const mc=$('ega-morph-canvas'),mctx=mc?.getContext('2d');let morphValue=0,morphShape='circle',morphRAF=0;
+function radialPoints(kind,n=96){return Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2-Math.PI/2;if(kind==='circle')return [Math.cos(a)*105,Math.sin(a)*105];if(kind==='square'){const t=(i/n)*4,side=Math.floor(t),u=t-side,verts=[[-85,-85],[85,-85],[85,85],[-85,85],[-85,-85]],p=verts[side],q=verts[side+1];return[p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u]}if(kind==='star'){const r=(i%2===0)?110:48;return[Math.cos(a)*r,Math.sin(a)*r]}return[0,0]})}
+function drawMorph(){if(!mctx)return;const w=mc.width,h=mc.height;mctx.clearRect(0,0,w,h);mctx.fillStyle='#10151e';mctx.fillRect(0,0,w,h);const from=morphShape==='star'?'star':'circle',to=morphShape==='star'?'circle':'square',a=radialPoints(from),b=radialPoints(to);mctx.save();mctx.translate(w/2,h/2);mctx.beginPath();a.forEach((p,i)=>{const x=p[0]+(b[i][0]-p[0])*morphValue,y=p[1]+(b[i][1]-p[1])*morphValue;i?mctx.lineTo(x,y):mctx.moveTo(x,y)});mctx.closePath();mctx.fillStyle='#52b8d5';mctx.fill();mctx.strokeStyle='#d8f3ff';mctx.lineWidth=2;mctx.stroke();mctx.restore();$('ega-morph-value').textContent=Math.round(morphValue*100)+'%'}
+$('ega-morph-amount')?.addEventListener('input',e=>{morphValue=Number(e.target.value);drawMorph()});
+$('ega-morph-shape')?.addEventListener('change',e=>{morphShape=e.target.value;drawMorph()});
+$('ega-morph-reset')?.addEventListener('click',()=>{cancelAnimationFrame(morphRAF);morphValue=0;$('ega-morph-amount').value='0';drawMorph();$('ega-morph-status').textContent='Morph reiniciado.'});
+$('ega-morph-play')?.addEventListener('click',()=>{cancelAnimationFrame(morphRAF);const start=performance.now(),duration=2200;const tick=now=>{const p=((now-start)%duration)/duration;morphValue=p<.5?p*2:(1-p)*2;$('ega-morph-amount').value=String(morphValue);drawMorph();morphRAF=requestAnimationFrame(tick)};morphRAF=requestAnimationFrame(tick);$('ega-morph-status').textContent='Interpolação de vértices em animação.'});
+window.AsterMorphing2D=Object.freeze({interpolate(a,b,t){if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length||a.length%2)throw new TypeError('As duas geometrias devem ter o mesmo número de coordenadas XY.');t=clamp(Number(t)||0,0,1);return a.map((v,i)=>v+(b[i]-v)*t)},radialPoints,capabilities:['matched-vertex-interpolation','keyframe-compatible-parameter']});
+// Pixel analysis with sampled pixels and luminance-gradient edge estimate.
+const vf=$('ega-visual-file'),vc=$('ega-visual-preview'),vctx=vc?.getContext('2d',{willReadFrequently:true});
+vf?.addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/'))return $('ega-visual-status').textContent='Arquivo selecionado não é uma imagem.';const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{const w=640,h=Math.max(1,Math.round(640*img.height/img.width));vc.width=w;vc.height=Math.min(640,h);vctx.clearRect(0,0,vc.width,vc.height);vctx.drawImage(img,0,0,vc.width,vc.height);analyzeVisual();URL.revokeObjectURL(url)};img.onerror=()=>{$('ega-visual-status').textContent='Falha ao abrir a imagem.';URL.revokeObjectURL(url)};img.src=url;e.target.value=''});
+function analyzeVisual(){if(!vctx)return;try{const w=vc.width,h=vc.height,d=vctx.getImageData(0,0,w,h).data,n=w*h,step=Math.max(1,Math.floor(n/50000)),hist=[0,0,0],lum=[];let sum=0,sum2=0,edge=0,count=0;for(let p=0;p<n;p+=step){const i=p*4,r=d[i],g=d[i+1],b=d[i+2],l=.2126*r+.7152*g+.0722*b;hist[0]+=r;hist[1]+=g;hist[2]+=b;sum+=l;sum2+=l*l;lum.push(l);count++}const mean=sum/count,contrast=Math.sqrt(Math.max(0,sum2/count-mean*mean));for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,il=(y*w+x-1)*4,ir=(y*w+x+1)*4,it=((y-1)*w+x)*4,ib=((y+1)*w+x)*4,L=k=>.2126*d[k]+.7152*d[k+1]+.0722*d[k+2],gx=L(ir)-L(il),gy=L(ib)-L(it);if(Math.hypot(gx,gy)>48)edge++}const edgePct=edge/Math.max(1,Math.ceil(w/2)*Math.ceil(h/2))*100;const metrics=[['Brilho médio',mean.toFixed(1)+'/255'],['Contraste RMS',contrast.toFixed(1)+'/255'],['Bordas estimadas',edgePct.toFixed(1)+'%'],['Amostras',count.toLocaleString()],['Média R',Math.round(hist[0]/count)],['Média G',Math.round(hist[1]/count)],['Média B',Math.round(hist[2]/count)]];$('ega-visual-results').innerHTML=metrics.map(([k,v])=>`<div class="rounded border border-aster-border p-2"><span class="text-gray-500">${esc(k)}</span><strong class="block text-white">${esc(v)}</strong></div>`).join('');$('ega-visual-status').textContent='Análise de pixels concluída. Métricas não representam reconhecimento semântico nem avaliação estética automatizada.';window.AsterVisualAnalyzer={analyze:analyzeVisual,last:{mean,contrast,edgePct,channels:hist.map(x=>x/count)}}}catch(e){$('ega-visual-status').textContent='A imagem não pôde ser analisada (possível limite de memória): '+e.message}}
+document.addEventListener('DOMContentLoaded',()=>{initHybrid();resetPhysics();drawMorph()},{once:true});
+if(document.readyState!=='loading'){initHybrid();resetPhysics();drawMorph()}
 })();
 </script>
 
