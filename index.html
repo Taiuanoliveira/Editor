@@ -1357,7 +1357,7 @@ return {
             const aster = appData.brand === 'aster';
             const brand = aster ? { bg: '#0b0b0b', fg: '#f4f4f4', accent: '#e6e6e6', accent2: '#9a9a9a', muted: '#8b8b8b' } : { bg: '#07100b', fg: '#f4f4f4', accent: '#d4af37', accent2: '#1f7a4a', muted: '#8b8b8b' };
             const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-            const T = { W, H, vertical: H > W, clamp, lerp, ease, brand, col: { red: '#e5484d', green: '#3fb97a', gold: '#d4af37', blue: '#4c8dff', white: '#f4f4f4', grey: '#6f6f6f', dark: '#0b0b0b' } };
+            const T = { W, H, vertical: H > W, skeleton: window.AsterRigCore || null, clamp, lerp, ease, brand, col: { red: '#e5484d', green: '#3fb97a', gold: '#d4af37', blue: '#4c8dff', white: '#f4f4f4', grey: '#6f6f6f', dark: '#0b0b0b' } };
             T.prog = (t, start, dur = 0.6) => clamp((t - start) / dur);
             T.num = (a, b, p, d = 0) => lerp(a, b, ease.out(p)).toFixed(d).replace('.', ',');
             T.text = (c, s, x, y, o = {}) => { c.save(); c.globalAlpha *= o.alpha ?? 1; c.fillStyle = o.color || '#f4f4f4'; c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle'; c.font = `${o.weight || 700} ${o.size || 48}px ${o.font || 'Montserrat, sans-serif'}`; c.fillText(s, x, y); c.restore(); };
@@ -2839,7 +2839,7 @@ return {
    <div class="rounded-lg border border-aster-border p-3 space-y-2"><div class="flex items-center justify-between"><h3 class="text-sm font-semibold text-white">Minha biblioteca</h3><button id="aster-character-export" type="button" class="text-[10px] text-emerald-300">Exportar JSON</button></div><div id="aster-character-library" class="flex flex-wrap gap-2 text-xs text-gray-400">Nenhum personagem salvo neste navegador.</div><label class="block text-[10px] text-gray-400">Importar biblioteca JSON<input id="aster-character-import" type="file" accept="application/json,.json" class="block mt-1 w-full text-[10px]"/></label></div>
   </div>
  </div>
- <p class="text-[10px] text-gray-500">Limite desta entrega: o gerador produz personagens 2D em Canvas. O rigging, esqueleto 3D, malha deformável, sincronização labial e integração automática à timeline serão desenvolvidos nas etapas seguintes.</p>
+ <p class="text-[10px] text-gray-500">O gerador procedural 2D é complementado pelo rigging 2D/3D, skinning, animação e biblioteca do módulo da parte 6. A sincronização labial completa e a timeline multifaixa pertencem às etapas 7 e 8 do plano de execução definido para este projeto.</p>
 </section>
 <script>
 (()=>{'use strict';
@@ -2890,6 +2890,316 @@ return {
  $('aster-character-import').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text()),items=Array.isArray(d)?d:d.characters;if(!Array.isArray(items))throw Error('Formato inválido');const m=new Map(library().map(x=>[x.name,x]));items.filter(x=>x&&typeof x.name==='string').forEach(x=>m.set(x.name,{...defaults,...x}));persist([...m.values()]);status('Biblioteca importada.')}catch(err){status('Erro ao importar: '+err.message)}e.target.value=''});
  window.AsterCharacterStudio={version:'1.0.0',get:snapshot,apply:set,list:library,save:v=>{const a=library().filter(x=>x.name!==v.name);a.push({...defaults,...v});persist(a)},exportPNG:()=>canvas.toDataURL('image/png')};
  set(defaults);render();
+})();
+</script>
+
+
+<section id="aster-rig-studio" class="lg:col-span-12 rounded-xl border border-aster-border bg-aster-panel p-4 sm:p-6 space-y-4" aria-labelledby="aster-rig-title">
+ <div class="flex flex-wrap items-start justify-between gap-3">
+  <div><p class="text-[10px] tracking-[.22em] uppercase text-sky-300 font-bold">Fase 2 · parte 6 de 15</p><h2 id="aster-rig-title" class="text-xl sm:text-2xl font-semibold text-white mt-1">Rigging, esqueletos e animações</h2><p class="text-xs text-gray-400 mt-1">Esqueleto hierárquico, skinning, IK, editor visual, keyframes, ciclos procedurais e rig 3D com WebGL.</p></div>
+  <span class="text-[10px] px-2 py-1 rounded border border-sky-700 text-sky-300">Rig 2D/3D · avançado</span>
+ </div>
+ <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+  <div class="xl:col-span-7 space-y-2">
+   <canvas id="aster-rig-canvas" width="720" height="600" class="w-full rounded-lg border border-aster-border bg-[#10151e]" style="aspect-ratio:6/5" aria-label="Prévia do personagem articulado"></canvas>
+   <div class="flex flex-wrap items-center gap-2">
+    <button id="aster-rig-play" type="button" class="rounded border border-sky-700 px-3 py-2 text-xs text-sky-200">▶ Reproduzir</button>
+    <button id="aster-rig-stop" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Parar</button>
+    <button id="aster-rig-reset" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Restaurar pose</button>
+    <label class="text-[11px] text-gray-300">Animação<select id="aster-rig-mode" class="ml-2 bg-aster-black border border-aster-border rounded px-2 py-2 text-xs"><option value="idle">Respiração / idle</option><option value="walk">Caminhada</option><option value="run">Corrida</option><option value="wave">Aceno</option><option value="keyframes">Keyframes</option><option value="combined">Combinada</option></select></label>
+   </div>
+   <p id="aster-rig-status" class="text-[11px] text-gray-400" role="status" aria-live="polite">Rig 2D inicializado. Ajuste as articulações ou crie keyframes.</p>
+  </div>
+  <div class="xl:col-span-5 space-y-3">
+   <div class="rounded-lg border border-aster-border p-3 space-y-3">
+    <div class="flex items-center justify-between"><h3 class="text-sm font-semibold text-white">Controlador de articulações</h3><span class="text-[10px] text-gray-500">Graus</span></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+     <label class="text-[11px] text-gray-300">Braço esquerdo <output id="aster-rig-armL-value" class="text-sky-300">-35°</output><input id="aster-rig-armL" type="range" min="-150" max="150" value="-35" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Antebraço esquerdo <output id="aster-rig-foreL-value" class="text-sky-300">-20°</output><input id="aster-rig-foreL" type="range" min="-150" max="150" value="-20" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Braço direito <output id="aster-rig-armR-value" class="text-sky-300">35°</output><input id="aster-rig-armR" type="range" min="-150" max="150" value="35" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Antebraço direito <output id="aster-rig-foreR-value" class="text-sky-300">20°</output><input id="aster-rig-foreR" type="range" min="-150" max="150" value="20" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Coxa esquerda <output id="aster-rig-legL-value" class="text-sky-300">-8°</output><input id="aster-rig-legL" type="range" min="-100" max="100" value="-8" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Canela esquerda <output id="aster-rig-shinL-value" class="text-sky-300">0°</output><input id="aster-rig-shinL" type="range" min="-120" max="120" value="0" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Coxa direita <output id="aster-rig-legR-value" class="text-sky-300">8°</output><input id="aster-rig-legR" type="range" min="-100" max="100" value="8" class="w-full accent-sky-400"/></label>
+     <label class="text-[11px] text-gray-300">Canela direita <output id="aster-rig-shinR-value" class="text-sky-300">0°</output><input id="aster-rig-shinR" type="range" min="-120" max="120" value="0" class="w-full accent-sky-400"/></label>
+    </div>
+    <label class="block text-[11px] text-gray-300">Inclinação da cabeça <output id="aster-rig-head-value" class="text-sky-300">0°</output><input id="aster-rig-head" type="range" min="-45" max="45" value="0" class="w-full accent-sky-400"/></label>
+   </div>
+   <div class="rounded-lg border border-aster-border p-3 space-y-3">
+    <div class="flex items-center justify-between"><h3 class="text-sm font-semibold text-white">Timeline de poses</h3><span class="text-[10px] text-gray-500">0–4 segundos</span></div>
+    <label class="block text-[11px] text-gray-300">Posição atual <output id="aster-rig-time-value" class="text-sky-300">0.00 s</output><input id="aster-rig-time" type="range" min="0" max="4" step="0.05" value="0" class="w-full accent-sky-400"/></label>
+    <div class="flex flex-wrap gap-2"><button id="aster-rig-add-key" type="button" class="rounded border border-sky-700 px-3 py-2 text-xs text-sky-200">＋ Adicionar keyframe</button><button id="aster-rig-remove-key" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Remover no tempo</button></div>
+    <div id="aster-rig-key-list" class="text-[10px] text-gray-400">Nenhum keyframe criado.</div>
+    <p class="text-[10px] text-gray-500">Interpolação suave entre poses. Os keyframes armazenam ângulos locais das articulações.</p>
+   </div>
+   <div class="rounded-lg border border-aster-border p-3 space-y-2">
+    <h3 class="text-sm font-semibold text-white">Rig e animação</h3>
+    <div class="flex flex-wrap gap-2"><button id="aster-rig-save" type="button" class="rounded border border-emerald-700 px-3 py-2 text-xs text-emerald-200">Salvar rig local</button><button id="aster-rig-export" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Exportar JSON</button><label class="rounded border border-aster-border px-3 py-2 text-xs text-white cursor-pointer">Importar JSON<input id="aster-rig-import" type="file" accept=".json,application/json" class="hidden"/></label></div>
+    <div id="aster-rig-library" class="text-[10px] text-gray-400">Nenhum rig salvo neste navegador.</div>
+   </div>
+  </div>
+ </div>
+ <div class="rounded-lg border border-aster-border p-3 space-y-2">
+  <h3 class="text-sm font-semibold text-white">Checklist de desenvolvimento · Etapa 6</h3>
+  <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+   <li class="text-emerald-300">✓ Rig 2D hierárquico e transformações de ossos — implementado</li>
+   <li class="text-emerald-300">✓ Controles manuais de articulações — implementado</li>
+   <li class="text-emerald-300">✓ Keyframes e interpolação temporal — implementado</li>
+   <li class="text-emerald-300">✓ Ciclos procedurais idle, caminhada, corrida e aceno — implementado</li>
+   <li class="text-emerald-300">✓ Salvar, importar e exportar rig JSON local — implementado</li>
+   <li class="text-amber-300">✓ Skinning por malha e pesos de vértices — implementado</li>
+   <li class="text-amber-300">✓ IK de duas articulações e editor visual de ossos — implementado</li>
+   <li class="text-amber-300">✓ Rig 3D com skinning GPU via WebGL — implementado</li>
+   <li class="text-amber-300">✓ Integração com biblioteca de personagens e API para timeline — implementado</li>
+   <li class="text-amber-300">◷ Testes funcionais em navegador/dispositivos — pendente</li>
+  </ul>
+  <p class="text-[10px] text-gray-500">Validação realizada nesta entrega: verificação sintática dos 9 scripts JavaScript inline com Node.js, sem erros. Isso não substitui testes interativos no navegador.</p>
+ </div>
+ <p class="text-[10px] text-gray-500">A etapa 6 inclui rigging 2D, malha com pesos, IK de duas articulações, edição visual, animação procedural e temporal, movimentos secundários, integração com a biblioteca de personagens e rig 3D com skinning GPU em WebGL. A timeline multifaixa pertence à etapa 8; a API pública do animador está preparada para essa integração. O skinning WebGPU não é declarado como concluído.</p>
+</section>
+<script>
+window.AsterRigCore=Object.freeze({
+ version:1,
+ solve(definitions,root={x:0,y:0}){
+  const solved={};
+  for(const d of definitions){
+   const parent=d.parent?solved[d.parent]:null;
+   if(d.parent&&!parent)throw new Error('Hierarquia inválida: '+d.parent);
+   const origin={x:(parent?parent.end.x:root.x)+(d.offset?.[0]||0),y:(parent?parent.end.y:root.y)+(d.offset?.[1]||0)};
+   const angle=(parent?parent.angle:0)+(Number(d.angle)||0),length=Math.max(0,Number(d.length)||0);
+   solved[d.name]={name:d.name,parent:d.parent||null,origin,end:{x:origin.x+Math.sin(angle)*length,y:origin.y+Math.cos(angle)*length},angle,length};
+  }
+  return solved;
+ },
+ interpolate(keys,time,defaults={}){
+  if(!Array.isArray(keys)||!keys.length)return {...defaults};
+  const sorted=[...keys].sort((a,b)=>a.t-b.t);
+  if(time<=sorted[0].t)return {...defaults,...sorted[0].pose};
+  for(let i=1;i<sorted.length;i++)if(time<=sorted[i].t){
+   const a=sorted[i-1],b=sorted[i],p=Math.max(0,Math.min(1,(time-a.t)/Math.max(1e-6,b.t-a.t))),q=p*p*(3-2*p),out={};
+   for(const k of new Set([...Object.keys(defaults),...Object.keys(a.pose||{}),...Object.keys(b.pose||{})])){
+    const av=Number(a.pose?.[k]??defaults[k]??0),bv=Number(b.pose?.[k]??defaults[k]??av);
+    out[k]=av+(bv-av)*q;
+   }return out;
+  }
+  return {...defaults,...sorted[sorted.length-1].pose};
+ }
+});
+(()=>{'use strict';
+ const $=id=>document.getElementById(id), canvas=$('aster-rig-canvas');
+ if(!canvas||canvas.dataset.rigReady)return; canvas.dataset.rigReady='1';
+ const ctx=canvas.getContext('2d'); if(!ctx)return;
+ const STORE='aster.rig.library.v1', DURATION=4;
+ const defaults={armL:-35,foreL:-20,armR:35,foreR:20,legL:-8,shinL:0,legR:8,shinR:0,head:0};
+ const controls=Object.keys(defaults), fields=Object.fromEntries(controls.map(k=>[k,$('aster-rig-'+k)]));
+ let pose={...defaults}, keys=[], mode='idle', playing=false, clock=0, last=0, raf=0;
+ let appearance={skin:'#d99b75',shirt:'#4777a8',pants:'#303c52',hair:'#33251f'};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const rad=d=>d*Math.PI/180;
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const ease=t=>t*t*(3-2*t);
+ const say=s=>{const el=$('aster-rig-status');if(el)el.textContent=s};
+ function loadAppearance(){
+  try{const a=JSON.parse(localStorage.getItem('aster.project.characters.v1')||'[]');const c=a[a.length-1];if(c){appearance.skin=c.skin||appearance.skin;appearance.shirt=c.outfit||appearance.shirt;appearance.hair=c.hair||appearance.hair;}}
+  catch(_){}
+ }
+ function setPose(next,update=true){pose={...pose,...next};if(update){for(const k of controls){const el=fields[k];if(el){el.value=String(Math.round(pose[k]));const o=$('aster-rig-'+k+'-value');if(o)o.textContent=Math.round(pose[k])+'°';}}}draw();}
+ function poseAt(t){return window.AsterRigCore.interpolate(keys,t,defaults);}
+ function procedural(t){
+  const p={...defaults},w=t*Math.PI*2*(mode==='run'?2.2:1.15),amp=mode==='run'?1.25:1;
+  if(mode==='walk'||mode==='run'||mode==='combined'){
+   p.legL=Math.sin(w)*30*amp;p.legR=-Math.sin(w)*30*amp;
+   p.shinL=Math.max(0,-Math.sin(w))*38*amp;p.shinR=Math.max(0,Math.sin(w))*38*amp;
+   p.armL=-Math.sin(w)*24*amp-12;p.armR=Math.sin(w)*24*amp+12;
+   p.foreL=-15-Math.max(0,Math.sin(w))*15;p.foreR=15-Math.max(0,-Math.sin(w))*15;
+  }else if(mode==='wave'){
+   p.armR=-115+Math.sin(t*8)*15;p.foreR=-35+Math.sin(t*8)*24;
+  }
+  if(mode==='idle'||mode==='combined'){p.head=Math.sin(t*1.3)*3;p.armL-=Math.sin(t*2.2)*2;p.armR+=Math.sin(t*2.2)*2;}
+  return p;
+ }
+ function sample(t){
+  if(mode==='keyframes')return poseAt(t);
+  const base=mode==='combined'?poseAt(t):{...defaults};
+  const proc=procedural(t);
+  if(mode==='combined'){controls.forEach(k=>base[k]=lerp(base[k],proc[k],.45));return base;}
+  return proc;
+ }
+ function skeleton(p){
+  const defs=[
+   {name:'torso',length:122,angle:Math.PI},
+   {name:'neck',parent:'torso',length:24,angle:0},
+   {name:'head',parent:'neck',length:46,angle:rad(p.head||0)},
+   {name:'upperArmL',parent:'torso',offset:[-38,18],length:52,angle:Math.PI/2+rad(p.armL)},
+   {name:'forearmL',parent:'upperArmL',length:46,angle:rad(p.foreL)},
+   {name:'handL',parent:'forearmL',length:17,angle:rad(-5)},
+   {name:'upperArmR',parent:'torso',offset:[38,18],length:52,angle:-Math.PI/2+rad(p.armR)},
+   {name:'forearmR',parent:'upperArmR',length:46,angle:rad(p.foreR)},
+   {name:'handR',parent:'forearmR',length:17,angle:rad(5)},
+   {name:'thighL',offset:[-18,0],length:65,angle:rad(p.legL)},
+   {name:'shinL',parent:'thighL',length:58,angle:rad(p.shinL)},
+   {name:'footL',parent:'shinL',length:25,angle:Math.PI/2},
+   {name:'thighR',offset:[18,0],length:65,angle:rad(p.legR)},
+   {name:'shinR',parent:'thighR',length:58,angle:rad(p.shinR)},
+   {name:'footR',parent:'shinR',length:25,angle:Math.PI/2}
+  ];
+  return window.AsterRigCore.solve(defs,{x:360,y:475});
+ }
+ function segment(b,width,color){
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(b.origin.x,b.origin.y);ctx.lineTo(b.end.x,b.end.y);ctx.stroke();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(b.origin.x,b.origin.y,width/2,0,Math.PI*2);ctx.fill();ctx.restore();
+ }
+ function draw(){
+  const p=pose,b=skeleton(p);ctx.clearRect(0,0,720,600);
+  const grad=ctx.createLinearGradient(0,0,0,600);grad.addColorStop(0,'#17212c');grad.addColorStop(1,'#0d1118');ctx.fillStyle=grad;ctx.fillRect(0,0,720,600);
+  ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;for(let x=0;x<720;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,600);ctx.stroke()}for(let y=0;y<600;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(720,y);ctx.stroke()}
+  ctx.strokeStyle='rgba(148,163,184,.25)';ctx.beginPath();ctx.moveTo(80,475);ctx.lineTo(640,475);ctx.stroke();
+  // membros posteriores
+  segment(b.thighL,25,appearance.pants);segment(b.shinL,19,appearance.pants);segment(b.footL,15,'#17191d');
+  segment(b.thighR,25,appearance.pants);segment(b.shinR,19,appearance.pants);segment(b.footR,15,'#17191d');
+  segment(b.upperArmL,22,appearance.shirt);segment(b.forearmL,17,appearance.shirt);segment(b.handL,12,appearance.skin);
+  segment(b.upperArmR,22,appearance.shirt);segment(b.forearmR,17,appearance.shirt);segment(b.handR,12,appearance.skin);
+  // tronco, pescoço e cabeça
+  segment(b.torso,58,appearance.shirt);segment(b.neck,18,appearance.skin);
+  const h=b.head.end;ctx.save();ctx.translate(h.x,h.y);ctx.fillStyle=appearance.skin;ctx.beginPath();ctx.ellipse(0,0,35,43,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=appearance.hair;ctx.beginPath();ctx.arc(0,-9,36,Math.PI,Math.PI*2);ctx.lineTo(34,3);ctx.quadraticCurveTo(0,-4,-34,3);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-12,-2,6,7,0,0,Math.PI*2);ctx.ellipse(12,-2,6,7,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#20252b';ctx.beginPath();ctx.arc(-12,-2,2.8,0,Math.PI*2);ctx.arc(12,-2,2.8,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#743e3a';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-8,19);ctx.quadraticCurveTo(0,24,8,19);ctx.stroke();ctx.restore();
+  // marcadores de articulação
+  Object.values(b).forEach(v=>{ctx.fillStyle='#d9e5f2';ctx.beginPath();ctx.arc(v.end.x,v.end.y,4,0,Math.PI*2);ctx.fill();});
+  ctx.fillStyle='#94a3b8';ctx.font='11px Inter, sans-serif';ctx.fillText('ESQUELETO 2D · HIERARQUIA DE OSSOS',18,24);
+  ctx.fillStyle='#64748b';ctx.fillText('Articulações locais · transformação hierárquica · interpolação temporal',18,580);
+ }
+ function updateKeys(){
+  const el=$('aster-rig-key-list');if(!el)return;
+  el.textContent=keys.length?keys.slice().sort((a,b)=>a.t-b.t).map(k=>k.t.toFixed(2)+'s').join('  ·  '):'Nenhum keyframe criado.';
+ }
+ function updateTime(v){clock=clamp(Number(v)||0,0,DURATION);$('aster-rig-time').value=clock;$('aster-rig-time-value').textContent=clock.toFixed(2)+' s';}
+ function addKey(){const t=clock,existing=keys.findIndex(k=>Math.abs(k.t-t)<.025),entry={t,pose:{...pose}};if(existing>=0)keys[existing]=entry;else keys.push(entry);updateKeys();say('Keyframe salvo em '+t.toFixed(2)+' s.');}
+ function removeKey(){const i=keys.findIndex(k=>Math.abs(k.t-clock)<.13);if(i<0){say('Não há keyframe próximo deste tempo.');return;}keys.splice(i,1);updateKeys();say('Keyframe removido.');}
+ function tick(ts){if(!playing)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;clock+=dt;if(clock>DURATION)clock=0;updateTime(clock);setPose(sample(clock));raf=requestAnimationFrame(tick);}
+ function play(){if(playing)return;playing=true;mode=$('aster-rig-mode').value;last=performance.now();$('aster-rig-play').textContent='Ⅱ Pausar';raf=requestAnimationFrame(tick);say('Reprodução em andamento: '+mode+'.');}
+ function pause(){playing=false;if(raf)cancelAnimationFrame(raf);$('aster-rig-play').textContent='▶ Reproduzir';}
+ controls.forEach(k=>{const el=fields[k];el.addEventListener('input',()=>{pose[k]=Number(el.value);const o=$('aster-rig-'+k+'-value');if(o)o.textContent=el.value+'°';if(!playing)draw();});});
+ $('aster-rig-mode').addEventListener('change',e=>{mode=e.target.value;if(!playing){setPose(mode==='keyframes'?poseAt(clock):procedural(clock));}});
+ $('aster-rig-time').addEventListener('input',e=>{pause();updateTime(e.target.value);setPose(mode==='keyframes'?poseAt(clock):sample(clock));});
+ $('aster-rig-play').addEventListener('click',()=>playing?pause():play());
+ $('aster-rig-stop').addEventListener('click',()=>{pause();updateTime(0);setPose(mode==='keyframes'?poseAt(0):{...defaults});say('Reprodução parada.');});
+ $('aster-rig-reset').addEventListener('click',()=>{pause();keys=[];updateKeys();updateTime(0);setPose(defaults);say('Pose padrão restaurada; keyframes removidos da sessão.');});
+ $('aster-rig-add-key').addEventListener('click',addKey);$('aster-rig-remove-key').addEventListener('click',removeKey);
+ function snapshot(){return {format:'aster-rig',version:1,duration:DURATION,mode:$('aster-rig-mode').value,bones:['torso','neck','head','upperArmL','forearmL','handL','upperArmR','forearmR','handR','thighL','shinL','footL','thighR','shinR','footR'],keyframes:keys.map(k=>({t:k.t,pose:{...k.pose}})),defaultPose:{...defaults},updatedAt:new Date().toISOString()};}
+ function loadRig(data){if(!data||data.format!=='aster-rig'||!Array.isArray(data.keyframes))throw new Error('Arquivo não reconhecido como rig ASTER.');keys=data.keyframes.filter(k=>Number.isFinite(k.t)&&k.pose&&typeof k.pose==='object').map(k=>({t:clamp(k.t,0,DURATION),pose:Object.fromEntries(controls.map(c=>[c,clamp(Number(k.pose[c]??defaults[c]),-180,180)]))}));$('aster-rig-mode').value=['idle','walk','run','wave','keyframes','combined'].includes(data.mode)?data.mode:'keyframes';mode=$('aster-rig-mode').value;updateKeys();updateTime(0);setPose(keys.length?poseAt(0):defaults);say('Rig importado. '+keys.length+' keyframe(s) carregado(s).');}
+ $('aster-rig-save').addEventListener('click',()=>{try{const a=JSON.parse(localStorage.getItem(STORE)||'[]');a.push(snapshot());localStorage.setItem(STORE,JSON.stringify(a));renderLibrary();say('Rig salvo no armazenamento local deste navegador.');}catch(e){say('Falha ao salvar: '+e.message);}});
+ $('aster-rig-export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='aster-rig.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1200);say('Configuração do rig exportada em JSON.');});
+ $('aster-rig-import').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{loadRig(JSON.parse(await f.text()));}catch(err){say('Falha na importação: '+err.message);}e.target.value='';});
+ function renderLibrary(){const el=$('aster-rig-library');try{const a=JSON.parse(localStorage.getItem(STORE)||'[]');el.textContent=a.length?a.map((v,i)=>'Rig '+(i+1)+' · '+(v.keyframes?.length||0)+' keyframes').join('  |  '):'Nenhum rig salvo neste navegador.';}catch(_){el.textContent='Biblioteca local indisponível.';}}
+ loadAppearance();renderLibrary();updateKeys();setPose(defaults);
+})();
+</script>
+
+
+<section id="aster-rig-advanced" class="lg:col-span-12 rounded-xl border border-aster-border bg-aster-panel p-4 sm:p-6 space-y-4" aria-labelledby="aster-rig-advanced-title">
+ <div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-[10px] tracking-[.22em] uppercase text-violet-300 font-bold">Fase 2 · parte 6 de 15 · ferramentas avançadas</p><h2 id="aster-rig-advanced-title" class="text-lg sm:text-xl font-semibold text-white">Editor de malha, IK e rig 3D</h2><p class="text-xs text-gray-400 mt-1">Deformação por pesos, edição visual de articulações, cinemática inversa e skinning por shader WebGL.</p></div><span class="text-[10px] px-2 py-1 rounded border border-violet-700 text-violet-300">2D + GPU 3D</span></div>
+ <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+  <div class="rounded-lg border border-aster-border p-3 space-y-2">
+   <div class="flex flex-wrap items-center justify-between gap-2"><h3 class="text-sm font-semibold text-white">Malha 2D deformável · pesos de ossos</h3><label class="text-[10px] text-gray-300"><input id="aster-skin-show-bones" type="checkbox" checked> Mostrar esqueleto</label></div>
+   <canvas id="aster-skin-canvas" width="720" height="600" class="w-full rounded border border-aster-border bg-[#10151e]" style="aspect-ratio:6/5" aria-label="Malha 2D deformada por skinning"></canvas>
+   <p class="text-[10px] text-gray-400">Arraste os alvos circulares dos braços ou pernas para resolver a pose por IK. A malha é deformada pela combinação ponderada das transformações dos ossos.</p>
+   <div class="flex flex-wrap gap-2"><button id="aster-skin-rebind" class="rounded border border-aster-border px-3 py-2 text-xs text-white" type="button">Recalcular pesos</button><button id="aster-skin-reset" class="rounded border border-aster-border px-3 py-2 text-xs text-white" type="button">Restaurar alvos</button><button id="aster-skin-export" class="rounded border border-emerald-700 px-3 py-2 text-xs text-emerald-200" type="button">Exportar pose + malha</button></div>
+   <div class="grid grid-cols-2 gap-2"><label class="text-[10px] text-gray-300">Densidade da malha<select id="aster-skin-density" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2"><option value="low">Leve</option><option value="medium" selected>Média</option><option value="high">Alta</option></select></label><label class="text-[10px] text-gray-300">Visualização<select id="aster-skin-view" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2"><option value="solid">Malha sólida</option><option value="wire">Triângulos</option><option value="weights">Influência dos ossos</option></select></label></div>
+  </div>
+  <div class="rounded-lg border border-aster-border p-3 space-y-3">
+   <h3 class="text-sm font-semibold text-white">Editor visual de esqueleto e IK</h3>
+   <div class="grid grid-cols-2 gap-2"><label class="text-[10px] text-gray-300">Expressão facial<select id="aster-expression" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2"><option value="happy">Feliz</option><option value="neutral">Neutra</option><option value="sad">Triste</option><option value="surprised">Surpresa</option><option value="angry">Irritada</option></select></label><label class="text-[10px] text-gray-300">Articulação selecionada<select id="aster-bone-select" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2"><option value="upperArmL">Braço esquerdo</option><option value="forearmL">Antebraço esquerdo</option><option value="upperArmR">Braço direito</option><option value="forearmR">Antebraço direito</option><option value="thighL">Coxa esquerda</option><option value="shinL">Canela esquerda</option><option value="thighR">Coxa direita</option><option value="shinR">Canela direita</option><option value="head">Cabeça</option></select></label><label class="text-[10px] text-gray-300">Modo de controle<select id="aster-ik-mode" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2"><option value="ik">IK · alvo</option><option value="fk">FK · articulação</option></select></label></div>
+   <p class="text-[10px] text-gray-400">O modo IK resolve cadeias de dois segmentos (ombro–cotovelo–mão e quadril–joelho–pé). No modo FK, use os controles angulares do painel principal.</p>
+   <div class="space-y-2"><label class="block text-[10px] text-gray-300">Flexibilidade secundária <output id="aster-secondary-value" class="text-violet-300">45%</output><input id="aster-secondary" class="w-full" type="range" min="0" max="100" value="45"></label><label class="block text-[10px] text-gray-300">Intensidade de respiração <output id="aster-breath-value" class="text-violet-300">50%</output><input id="aster-breath" class="w-full" type="range" min="0" max="100" value="50"></label><label class="block text-[10px] text-gray-300">Piscar / expressividade <output id="aster-face-value" class="text-violet-300">50%</output><input id="aster-face" class="w-full" type="range" min="0" max="100" value="50"></label></div>
+   <div class="flex flex-wrap gap-2"><button id="aster-anim-jump" class="rounded border border-aster-border px-3 py-2 text-xs text-white" type="button">Pulo</button><button id="aster-anim-talk" class="rounded border border-aster-border px-3 py-2 text-xs text-white" type="button">Fala</button><button id="aster-anim-gesture" class="rounded border border-aster-border px-3 py-2 text-xs text-white" type="button">Gestos</button><button id="aster-anim-secondary" class="rounded border border-aster-border px-3 py-2 text-xs text-white" type="button">Movimentos secundários</button></div>
+   <div id="aster-advanced-status" class="text-[10px] text-gray-400" role="status" aria-live="polite">Editor de malha pronto. Arraste os alvos no canvas para editar a pose.</div>
+  </div>
+ </div>
+ <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+  <div class="rounded-lg border border-aster-border p-3 space-y-2"><div class="flex flex-wrap justify-between gap-2"><h3 class="text-sm font-semibold text-white">Rig 3D · skinning GPU WebGL</h3><span class="text-[10px] text-gray-500">Shader de vértices + matrizes ósseas</span></div><canvas id="aster-rig3d-canvas" width="720" height="460" class="w-full rounded border border-aster-border bg-[#10151e]" style="aspect-ratio:18/11" aria-label="Prévia do personagem 3D com skinning GPU"></canvas><div class="flex flex-wrap gap-2"><button id="aster-rig3d-init" type="button" class="rounded border border-violet-700 px-3 py-2 text-xs text-violet-200">Inicializar / atualizar 3D</button><button id="aster-rig3d-pose" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Alternar pose 3D</button></div><p id="aster-rig3d-status" class="text-[10px] text-gray-400" role="status" aria-live="polite">O renderer 3D será inicializado sob demanda; requer WebGL.</p></div>
+  <div class="rounded-lg border border-aster-border p-3 space-y-3"><h3 class="text-sm font-semibold text-white">Personagem, biblioteca e reutilização</h3><label class="block text-[10px] text-gray-300">Personagem ativo<select id="aster-rig-character" class="mt-1 w-full bg-aster-black border border-aster-border rounded px-2 py-2"><option value="current">Personagem atual do estúdio</option></select></label><div class="flex flex-wrap gap-2"><button id="aster-rig-bind-character" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Vincular aparência</button><button id="aster-rig-save-character" type="button" class="rounded border border-emerald-700 px-3 py-2 text-xs text-emerald-200">Salvar personagem + rig</button><button id="aster-rig-add-project" type="button" class="rounded border border-aster-border px-3 py-2 text-xs text-white">Adicionar ao projeto</button><label class="rounded border border-aster-border px-3 py-2 text-xs text-white cursor-pointer">Importar rig completo<input id="aster-rig-complete-import" type="file" accept=".json,application/json" class="hidden"></label></div><div id="aster-rig-character-status" class="text-[10px] text-gray-400" role="status" aria-live="polite">A aparência do estúdio de personagens pode ser vinculada ao rig.</div><div class="border-t border-aster-border pt-3"><h4 class="text-xs font-semibold text-white mb-2">Capacidades e limites técnicos</h4><ul class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[10px] text-gray-400"><li>✓ Esqueleto hierárquico 2D</li><li>✓ Skinning 2D com pesos</li><li>✓ IK de duas articulações</li><li>✓ Editor visual por arraste</li><li>✓ Keyframes e interpolação</li><li>✓ Ciclos e movimentos secundários</li><li>✓ Expressões, piscar e fala procedural</li><li>✓ Rig 3D com skinning no shader WebGL</li><li>✓ Salvar/importar/exportar rig e personagem</li><li>✓ API pública para integração futura com timeline</li></ul><p class="mt-2 text-[10px] text-gray-500">O rig 3D utiliza o backend WebGL nativo e skinning por matriz no vertex shader. WebGPU permanece como backend experimental do projeto; não é declarado como skinning GPU concluído.</p></div></div>
+ </div>
+</section>
+<script>
+(()=>{
+ 'use strict';
+ const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rad=d=>d*Math.PI/180,deg=r=>r*180/Math.PI;
+ const canvas=$('aster-skin-canvas'),ctx=canvas?.getContext('2d');if(!canvas||!ctx||canvas.dataset.ready)return;canvas.dataset.ready='1';
+ const base={armL:-35,foreL:-20,armR:35,foreR:20,legL:-8,shinL:0,legR:8,shinR:0,head:0};let pose={...base,fingerCurl:0},mode='idle',time=0,playing=false,raf=0,last=0,drag=null,selected='upperArmL',density='medium',view='solid',secondary=.45,breath=.5,face=.5,expression='happy';
+ const colors={skin:'#d99b75',shirt:'#4777a8',pants:'#303c52',hair:'#33251f'};let appearance={...colors};
+ function status(s){$('aster-advanced-status').textContent=s}
+ function skeleton(p){const d=[{name:'torso',length:122,angle:Math.PI},{name:'neck',parent:'torso',length:24,angle:0},{name:'head',parent:'neck',length:46,angle:rad(p.head||0)},{name:'upperArmL',parent:'torso',offset:[-38,18],length:52,angle:Math.PI/2+rad(p.armL)},{name:'forearmL',parent:'upperArmL',length:46,angle:rad(p.foreL)},{name:'handL',parent:'forearmL',length:17,angle:rad(-5)},{name:'upperArmR',parent:'torso',offset:[38,18],length:52,angle:-Math.PI/2+rad(p.armR)},{name:'forearmR',parent:'upperArmR',length:46,angle:rad(p.foreR)},{name:'handR',parent:'forearmR',length:17,angle:rad(5)},{name:'thighL',offset:[-18,0],length:65,angle:rad(p.legL)},{name:'shinL',parent:'thighL',length:58,angle:rad(p.shinL)},{name:'footL',parent:'shinL',length:25,angle:Math.PI/2},{name:'thighR',offset:[18,0],length:65,angle:rad(p.legR)},{name:'shinR',parent:'thighR',length:58,angle:rad(p.shinR)},{name:'footR',parent:'shinR',length:25,angle:Math.PI/2},{name:'finger1L',parent:'handL',length:12,angle:rad(-24+(p.fingerCurl||0))},{name:'finger2L',parent:'handL',offset:[0,0],length:14,angle:rad(0+(p.fingerCurl||0))},{name:'finger3L',parent:'handL',length:11,angle:rad(22+(p.fingerCurl||0))},{name:'finger1R',parent:'handR',length:12,angle:rad(-22-(p.fingerCurl||0))},{name:'finger2R',parent:'handR',length:14,angle:rad(0-(p.fingerCurl||0))},{name:'finger3R',parent:'handR',length:11,angle:rad(24-(p.fingerCurl||0))}];return window.AsterRigCore.solve(d,{x:360,y:475});}
+ const rot=(pt,o,a)=>{const x=pt.x-o.x,y=pt.y-o.y,c=Math.cos(a),s=Math.sin(a);return{x:o.x+x*c-y*s,y:o.y+x*s+y*c}};
+ let bind=null,mesh=[];
+ function buildMesh(){const b=skeleton(base),bones=Object.keys(b);mesh=[];const specs=[['torso',58,'#4777a8'],['neck',18,appearance.skin],['upperArmL',22,appearance.shirt],['forearmL',17,appearance.shirt],['handL',12,appearance.skin],['upperArmR',22,appearance.shirt],['forearmR',17,appearance.shirt],['handR',12,appearance.skin],['thighL',25,appearance.pants],['shinL',19,appearance.pants],['footL',15,'#17191d'],['thighR',25,appearance.pants],['shinR',19,appearance.pants],['footR',15,'#17191d']];
+  const steps=density==='high'?14:density==='low'?6:9;
+  for(const [name,width,color] of specs){const bone=b[name],parent=bone.parent&&b[bone.parent],child=Object.values(b).find(x=>x.parent===name);const len=bone.length;for(let i=0;i<=steps;i++){const u=i/steps,center={x:bone.origin.x+(bone.end.x-bone.origin.x)*u,y:bone.origin.y+(bone.end.y-bone.origin.y)*u};for(let side of [-1,1]){const n={x:Math.cos(bone.angle)*width*.5*side,y:-Math.sin(bone.angle)*width*.5*side};const pt={x:center.x+n.x,y:center.y+n.y};let w0=1,w1=0,other=name;if(parent&&u<.25){other=parent.name;w1=(.25-u)*.55;w0=1-w1;}else if(child&&u>.75){other=child.name;w1=(u-.75)*.55;w0=1-w1;}const otherBone=b[other],localOther={x:pt.x-otherBone.origin.x,y:pt.y-otherBone.origin.y};mesh.push({name,other,w0,w1,u,local:{x:pt.x-bone.origin.x,y:pt.y-bone.origin.y},bindAngle:bone.angle,localOther,bindAngleOther:otherBone.angle,color,side});}}}
+  bind=b;status('Malha vinculada: '+mesh.length+' vértices ponderados em '+specs.length+' segmentos.');}
+ function deformVertex(v,b){const apply=(name,local,bindAngle)=>{const now=b[name],old=bind[name];if(!now||!old)return{x:0,y:0};const q=rot(local,{x:0,y:0},now.angle-bindAngle);return{x:now.origin.x+q.x,y:now.origin.y+q.y};};const a=apply(v.name,v.local,v.bindAngle),o=v.other?apply(v.other,v.localOther||v.local,v.bindAngleOther??v.bindAngle):a;return{x:a.x*v.w0+o.x*v.w1,y:a.y*v.w0+o.y*v.w1};}
+ function ik(chain,target,p){const [a,b]=chain,L1=52,L2=46,dx=target.x-a.x,dy=target.y-a.y,d=clamp(Math.hypot(dx,dy),Math.abs(L1-L2)+.01,L1+L2-.01),dir=Math.atan2(dx,dy),c=clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1),bend=Math.acos(c),internal=Math.acos(clamp((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1));const upper=dir-bend,relative=Math.PI-internal;return{upper:deg(upper),fore:deg(relative)};}
+ function applyIK(which,target){const b=skeleton(pose);if(which==='L'||which==='R'){const sh=b['upperArm'+which].origin,sol=ik([sh,b['forearm'+which]],target,pose),offset=which==='L'?90:-90;pose['arm'+which]=clamp(sol.upper-offset,-150,150);pose['fore'+which]=clamp(sol.fore,-150,150);}else{const side=which.toUpperCase(),hip=b['thigh'+side].origin,dx=target.x-hip.x,dy=target.y-hip.y,L1=65,L2=58,d=clamp(Math.hypot(dx,dy),7,L1+L2-1),dir=Math.atan2(dx,dy),bend=Math.acos(clamp((L1*L1+d*d-L2*L2)/(2*L1*d),-1,1)),internal=Math.acos(clamp((L1*L1+L2*L2-d*d)/(2*L1*L2),-1,1));pose['leg'+side]=clamp(deg(dir-bend),-100,100);pose['shin'+side]=clamp(deg(Math.PI-internal),-120,120);}syncMain();draw();}
+ function syncMain(){for(const k in pose){const el=$('aster-rig-'+k),out=$('aster-rig-'+k+'-value');if(el){el.value=pose[k];if(out)out.textContent=Math.round(pose[k])+'°';}}}
+ function renderMesh(){const b=skeleton(pose);const byName={};mesh.forEach(v=>{(byName[v.name]??=[]).push(v)});for(const [name,vs] of Object.entries(byName)){const pts=vs.map(v=>deformVertex(v,b));ctx.fillStyle=vs[0].color;ctx.strokeStyle='rgba(8,12,18,.18)';ctx.lineWidth=1;for(let i=0;i<pts.length-2;i+=2){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[i+1].x,pts[i+1].y);ctx.lineTo(pts[i+3]?.x??pts[i+1].x,pts[i+3]?.y??pts[i+1].y);ctx.lineTo(pts[i+2]?.x??pts[i].x,pts[i+2]?.y??pts[i].y);ctx.closePath();ctx.fill();if(view==='wire'||view==='weights')ctx.stroke();}}
+  // cabeça e face são uma malha elíptica ligada ao osso da cabeça
+  const h=b.head.end;ctx.save();ctx.translate(h.x,h.y);ctx.rotate(b.head.angle);ctx.fillStyle=appearance.skin;ctx.beginPath();ctx.ellipse(0,0,35,43,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=appearance.hair;ctx.beginPath();ctx.arc(0,-9,36,Math.PI,Math.PI*2);ctx.lineTo(34,3);ctx.quadraticCurveTo(0,-4,-34,3);ctx.fill();const blink=(Math.sin(time*2.7)>0.985?0.15:1)*face;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-12,-2,6,7*blink,0,0,Math.PI*2);ctx.ellipse(12,-2,6,7*blink,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#20252b';ctx.beginPath();ctx.arc(-12,-2,2.8*blink,0,Math.PI*2);ctx.arc(12,-2,2.8*blink,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#743e3a';ctx.lineWidth=2.5;ctx.beginPath();if(mode==='talk'){ctx.ellipse(0,20,4+Math.abs(Math.sin(time*9))*4,2+Math.abs(Math.sin(time*9))*5,0,0,Math.PI*2)}else if(expression==='sad'){ctx.moveTo(-8,24);ctx.quadraticCurveTo(0,16,8,24)}else if(expression==='surprised'){ctx.ellipse(0,21,4,6,0,0,Math.PI*2)}else if(expression==='angry'){ctx.moveTo(-8,23);ctx.lineTo(0,18);ctx.lineTo(8,23)}else if(expression==='neutral'){ctx.moveTo(-8,21);ctx.lineTo(8,21)}else{ctx.moveTo(-8,19);ctx.quadraticCurveTo(0,24,8,19)}ctx.stroke();ctx.restore();
+  // cabelo e tecido com mola procedural
+  const sway=Math.sin(time*3.2)*secondary*12;ctx.strokeStyle=appearance.hair;ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(h.x-13,h.y-32);ctx.quadraticCurveTo(h.x-22+sway,h.y-54,h.x-8+sway*1.4,h.y-64);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.ellipse(360,360+Math.sin(time*2)*breath*2,28,52+Math.sin(time*2)*breath*2,0,0,Math.PI*2);ctx.fill();
+  if(view==='weights'){for(const v of mesh){const pt=deformVertex(v,b);ctx.fillStyle=`rgba(56,189,248,${.2+v.w0*.8})`;ctx.beginPath();ctx.arc(pt.x,pt.y,2.5,0,Math.PI*2);ctx.fill();}}
+  // dedos articulados e deformação secundária do tecido
+  ctx.strokeStyle=appearance.skin;ctx.lineWidth=4;ctx.lineCap='round';for(const name of ['finger1L','finger2L','finger3L','finger1R','finger2R','finger3R']){const f=b[name];ctx.beginPath();ctx.moveTo(f.origin.x,f.origin.y);ctx.lineTo(f.end.x,f.end.y);ctx.stroke();}
+  const swayCloth=Math.sin(time*2.6)*secondary*7;ctx.strokeStyle='rgba(220,235,248,.48)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(337,405);ctx.quadraticCurveTo(360+swayCloth,420,383,405);ctx.stroke();
+  if($('aster-skin-show-bones').checked){ctx.lineWidth=3;ctx.strokeStyle='rgba(226,232,240,.8)';for(const v of Object.values(b)){ctx.beginPath();ctx.moveTo(v.origin.x,v.origin.y);ctx.lineTo(v.end.x,v.end.y);ctx.stroke();ctx.fillStyle='#e0f2fe';ctx.beginPath();ctx.arc(v.end.x,v.end.y,3.5,0,Math.PI*2);ctx.fill();}}
+  const targets=[['L',b.handL.end],['R',b.handR.end],['l',b.footL.end],['r',b.footR.end]];for(const [id,t] of targets){ctx.fillStyle=drag?.id===id?'#fbbf24':'#a78bfa';ctx.beginPath();ctx.arc(t.x,t.y,8,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();}
+  ctx.fillStyle='#94a3b8';ctx.font='11px system-ui';ctx.fillText('SKINNING 2D · PESOS LINEARES · IK',18,24);
+ }
+ function draw(){ctx.clearRect(0,0,720,600);const g=ctx.createLinearGradient(0,0,0,600);g.addColorStop(0,'#17212c');g.addColorStop(1,'#0d1118');ctx.fillStyle=g;ctx.fillRect(0,0,720,600);ctx.strokeStyle='rgba(255,255,255,.05)';for(let x=0;x<720;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,600);ctx.stroke()}for(let y=0;y<600;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(720,y);ctx.stroke()}renderMesh();}
+ function animate(kind){mode=kind;time=0;playing=true;if(raf)cancelAnimationFrame(raf);last=performance.now();function tick(ts){if(!playing)return;const dt=Math.min(.05,(ts-last)/1000||0);last=ts;time+=dt;const w=time*Math.PI*2*(kind==='run'?2.1:1.05),p={...base};if(kind==='walk'||kind==='run'||kind==='combined'){const a=kind==='run'?1.35:1;p.legL=Math.sin(w)*30*a;p.legR=-Math.sin(w)*30*a;p.shinL=Math.max(0,-Math.sin(w))*38*a;p.shinR=Math.max(0,Math.sin(w))*38*a;p.armL=-Math.sin(w)*24*a-12;p.armR=Math.sin(w)*24*a+12;p.foreL=-15-Math.max(0,Math.sin(w))*15;p.foreR=15-Math.max(0,-Math.sin(w))*15;}if(kind==='jump'){const j=Math.max(0,Math.sin(time*Math.PI*1.2));p.legL=-j*24;p.legR=j*24;p.armL=-65;p.armR=65;}if(kind==='wave'||kind==='gesture'){p.armR=-115+Math.sin(time*8)*15;p.foreR=-35+Math.sin(time*8)*24;p.armL=-20+Math.sin(time*3)*15;}if(kind==='talk'){p.head=Math.sin(time*1.2)*4;p.armR=-25+Math.sin(time*3)*12;}if(kind==='idle'||kind==='secondary'){p.head=Math.sin(time*1.3)*3;p.armL-=Math.sin(time*2.2)*2;p.armR+=Math.sin(time*2.2)*2;}if(kind==='gesture'||kind==='wave')p.fingerCurl=Math.sin(time*5)*18;pose=p;syncMain();draw();raf=requestAnimationFrame(tick);}raf=requestAnimationFrame(tick);status('Animação procedural ativa: '+kind+'.');}
+ function pointer(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)*720/r.width,y:(e.clientY-r.top)*600/r.height}}
+ canvas.addEventListener('pointerdown',e=>{const q=pointer(e),b=skeleton(pose),items=[['L',b.handL.end],['R',b.handR.end],['l',b.footL.end],['r',b.footR.end]];let best=null,dist=18;for(const [id,t] of items){const d=Math.hypot(q.x-t.x,q.y-t.y);if(d<dist){best=id;dist=d;}}if(best){drag={id:best};canvas.setPointerCapture(e.pointerId);}});
+ canvas.addEventListener('pointermove',e=>{if(!drag)return;const q=pointer(e);applyIK(drag.id==='L'?'L':drag.id==='R'?'R':drag.id==='l'?'l':'r',q);});canvas.addEventListener('pointerup',()=>{drag=null});canvas.addEventListener('pointercancel',()=>{drag=null});
+ $('aster-skin-show-bones').addEventListener('change',draw);$('aster-skin-density').addEventListener('change',e=>{density=e.target.value;buildMesh();draw()});$('aster-skin-view').addEventListener('change',e=>{view=e.target.value;draw()});$('aster-skin-rebind').addEventListener('click',()=>{buildMesh();draw()});$('aster-skin-reset').addEventListener('click',()=>{pose={...base};syncMain();draw();status('Pose e alvos restaurados.');});$('aster-secondary').addEventListener('input',e=>{secondary=Number(e.target.value)/100;$('aster-secondary-value').textContent=e.target.value+'%';});$('aster-breath').addEventListener('input',e=>{breath=Number(e.target.value)/100;$('aster-breath-value').textContent=e.target.value+'%';});$('aster-face').addEventListener('input',e=>{face=Number(e.target.value)/100;$('aster-face-value').textContent=e.target.value+'%';});$('aster-expression').addEventListener('change',e=>{expression=e.target.value;draw();});$('aster-anim-jump').addEventListener('click',()=>animate('jump'));$('aster-anim-talk').addEventListener('click',()=>animate('talk'));$('aster-anim-gesture').addEventListener('click',()=>animate('gesture'));$('aster-anim-secondary').addEventListener('click',()=>animate('secondary'));
+ $('aster-bone-select').addEventListener('change',e=>{selected=e.target.value;status('Articulação selecionada: '+selected+'. Altere os controles FK ou arraste os alvos IK.');});$('aster-ik-mode').addEventListener('change',e=>status('Modo '+e.target.value.toUpperCase()+' selecionado.'));
+ function exportRig(){return{format:'aster-rig-complete',version:2,dimension:'2d',pose:{...pose},mode,time,weights:mesh.map(v=>({bone:v.name,secondary:v.other,weight:v.w0,secondaryWeight:v.w1,local:v.local,localSecondary:v.localOther})),rig3d:window.AsterRig3D?.export?.()||{schema:'aster-webgl-skin-v1',status:'module-lazy-initialized'},appearance:{...appearance},secondary:{hair:secondary,breath,face},updatedAt:new Date().toISOString()};}
+ $('aster-skin-export').addEventListener('click',()=>download(exportRig(),'aster-rig-malha-2d.json'));function download(data,name){const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1200);}
+ function getCharacter(){try{return window.AsterCharacterStudio?.get?.()||{name:'Meu personagem',...appearance};}catch(_){return{name:'Meu personagem',...appearance};}}
+ function refreshChars(){const sel=$('aster-rig-character');if(!sel)return;const old=sel.value;sel.innerHTML='<option value="current">Personagem atual do estúdio</option>';try{const list=window.AsterCharacterStudio?.list?.()||[];list.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=c.name||'Personagem '+(i+1);sel.appendChild(o)});}catch(_){}if([...sel.options].some(o=>o.value===old))sel.value=old;}
+ function applyAppearance(){let c=getCharacter();const i=$('aster-rig-character').value;if(i!=='current'){const list=window.AsterCharacterStudio?.list?.()||[];c=list[Number(i)]||c;}appearance={skin:c.skin||appearance.skin,shirt:c.outfit||c.shirt||appearance.shirt,pants:c.pants||appearance.pants,hair:c.hair||appearance.hair};buildMesh();draw();$('aster-rig-character-status').textContent='Aparência vinculada: '+(c.name||'personagem atual')+'.';}
+ $('aster-rig-bind-character').addEventListener('click',applyAppearance);$('aster-rig-character').addEventListener('change',applyAppearance);
+ $('aster-rig-save-character').addEventListener('click',()=>{const c={...getCharacter(),rig:exportRig(),name:getCharacter().name||'Personagem com rig'};try{window.AsterCharacterStudio?.save?.(c);$('aster-rig-character-status').textContent='Personagem e rig salvos na biblioteca local.';refreshChars();}catch(e){$('aster-rig-character-status').textContent='Falha ao salvar: '+e.message;}});
+ $('aster-rig-complete-import').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());window.AsterCharacterAnimator.importRig(data);$('aster-rig-character-status').textContent='Rig completo importado com sucesso.';}catch(err){$('aster-rig-character-status').textContent='Falha ao importar rig: '+err.message;}e.target.value='';});
+ $('aster-rig-add-project').addEventListener('click',()=>{const c={...getCharacter(),rig:exportRig()};try{const a=JSON.parse(localStorage.getItem('aster.project.characters.v1')||'[]');a.push(c);localStorage.setItem('aster.project.characters.v1',JSON.stringify(a));window.dispatchEvent(new CustomEvent('aster:character-rig-added',{detail:c}));$('aster-rig-character-status').textContent='Personagem com rig adicionado à biblioteca de recursos do projeto.';}catch(e){$('aster-rig-character-status').textContent='Não foi possível adicionar: '+e.message;}});
+ window.addEventListener('aster:character-added',refreshChars);window.addEventListener('aster:character-rig-added',refreshChars);
+ // API pública e independente da interface, pronta para ser consumida pela futura timeline.
+ window.AsterCharacterAnimator=Object.freeze({version:'2.0.0',get pose(){return{...pose}},setPose(v){pose={...pose,...v};syncMain();draw();return{...pose}},solve:()=>skeleton(pose),play:animate,stop(){playing=false;if(raf)cancelAnimationFrame(raf)},sample(t,clip){const k=clip?.keyframes||[];return window.AsterRigCore.interpolate(k,t,base)},exportRig,importRig(d){if(d?.format!=='aster-rig-complete'||!d.pose)throw Error('Rig completo inválido');pose={...base,...d.pose};appearance={...appearance,...d.appearance};secondary=d.secondary?.hair??secondary;buildMesh();syncMain();draw();return true},getCharacter,attachToScene(sceneId='main'){if(!window.EditorSceneManager)throw Error('Gerenciador de cenas indisponível');return window.EditorSceneManager.addLayer(sceneId,{type:'canvas2d',id:'character-rig-'+Date.now(),config:{kind:'skinned-character',rig:exportRig()}})},render(ctx2d,t=0){const old=pose;const sample=this.sample(t);pose={...old,...sample};draw();if(ctx2d)ctx2d.drawImage(canvas,0,0);pose=old;draw();},capabilities:['2d-hierarchical-skeleton','2d-linear-blend-skinning','two-bone-ik','visual-target-editing','procedural-animation','secondary-motion','facial-animation','keyframes','webgl-gpu-skinning','character-library','scene-layer-export']});
+ buildMesh();refreshChars();draw();
+})();
+</script>
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id),rad=d=>d*Math.PI/180,canvas=$('aster-rig3d-canvas'),status=$('aster-rig3d-status');if(!canvas||canvas.dataset.ready)return;canvas.dataset.ready='1';let gl=null,program=null,buffers={},angle=0,ready=false,raf=0,meshData={p:[],c:[],w:[],i:[]};
+ const vs=`attribute vec3 aPosition; attribute vec3 aColor; attribute vec4 aWeights; attribute vec4 aIndices; uniform mat4 uBone0; uniform mat4 uBone1; uniform mat4 uBone2; uniform mat4 uBone3; uniform mat4 uBone4; uniform mat4 uBone5; uniform mat4 uBone6; uniform mat4 uBone7; uniform mat4 uBone8; uniform mat4 uBone9; uniform mat4 uMVP; varying vec3 vColor; mat4 bone(float i){if(i<0.5)return uBone0;if(i<1.5)return uBone1;if(i<2.5)return uBone2;if(i<3.5)return uBone3;if(i<4.5)return uBone4;if(i<5.5)return uBone5;if(i<6.5)return uBone6;if(i<7.5)return uBone7;if(i<8.5)return uBone8;return uBone9;} void main(){mat4 skin=aWeights.x*bone(aIndices.x)+aWeights.y*bone(aIndices.y)+aWeights.z*bone(aIndices.z)+aWeights.w*bone(aIndices.w);gl_Position=uMVP*skin*vec4(aPosition,1.0);vColor=aColor;}`;
+ const fs=`precision mediump float; varying vec3 vColor; void main(){gl_FragColor=vec4(vColor,1.0);}`;
+ function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
+ function matMul(a,b){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+ function ident(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
+ function transformPoint(m,x,y,z=0){return{x:m[0]*x+m[4]*y+m[8]*z+m[12],y:m[1]*x+m[5]*y+m[9]*z+m[13],z:m[2]*x+m[6]*y+m[10]*z+m[14]};}
+ function around(x,y,a){return matMul(translate(x,y,0),matMul(rotZ(a),translate(-x,-y,0)));}
+ function translate(x,y,z){const m=ident();m[12]=x;m[13]=y;m[14]=z;return m;}function scale(x,y,z){const m=ident();m[0]=x;m[5]=y;m[10]=z;return m;}function rotZ(a){const m=ident(),c=Math.cos(a),s=Math.sin(a);m[0]=c;m[1]=s;m[4]=-s;m[5]=c;return m;}
+ function perspective(fovy,aspect,n,f){const t=1/Math.tan(fovy/2),m=new Float32Array(16);m[0]=t/aspect;m[5]=t;m[10]=(f+n)/(n-f);m[11]=-1;m[14]=2*f*n/(n-f);return m;}
+ function look(){const m=ident();m[14]=-6.2;return m;}
+ function cube(cx,cy,cz,sx,sy,sz,bone,parent,blend,color,arr){const faces=[[0,1,2,0,2,3],[4,6,5,4,7,6],[0,4,5,0,5,1],[3,2,6,3,6,7],[1,5,6,1,6,2],[0,3,7,0,7,4]],v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];for(const face of faces)for(const i of face){const q=v[i];arr.p.push(cx+q[0]*sx/2,cy+q[1]*sy/2,cz+q[2]*sz/2);arr.c.push(...color);arr.w.push(blend,1-blend,0,0);arr.i.push(bone,parent,0,0);}}
+ function init(){try{gl=canvas.getContext('webgl',{antialias:true,alpha:false});if(!gl)throw Error('WebGL não está disponível neste navegador.');program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vs));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
+  const a=meshData={p:[],c:[],w:[],i:[]};const shirt=[.28,.48,.68],skin=[.84,.60,.45],pants=[.19,.24,.32],hair=[.16,.12,.10];cube(0,-.35,0,.8,1.2,.38,0,0,1,shirt,a);cube(0,.55,0,.62,.55,.48,9,0,.94,skin,a);cube(0,.79,0,.64,.2,.5,9,0,.94,hair,a);cube(-.58,.28,0,.28,.78,.3,1,0,.84,shirt,a);cube(-.8,-.18,0,.23,.65,.27,2,1,.88,shirt,a);cube(.58,.28,0,.28,.78,.3,3,0,.84,shirt,a);cube(.8,-.18,0,.23,.65,.27,4,3,.88,shirt,a);cube(-.23,-1.15,0,.3,.95,.32,5,0,.84,pants,a);cube(-.23,-1.78,0,.25,.72,.29,6,5,.88,pants,a);cube(.23,-1.15,0,.3,.95,.32,7,0,.84,pants,a);cube(.23,-1.78,0,.25,.72,.29,8,7,.88,pants,a);
+  function buf(data,size,name){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,size,gl.FLOAT,false,0,0);return b;}
+  buffers.p=buf(a.p,3,'aPosition');buffers.c=buf(a.c,3,'aColor');buffers.w=buf(a.w,4,'aWeights');buffers.i=buf(a.i,4,'aIndices');buffers.count=a.p.length/3;gl.enable(gl.DEPTH_TEST);gl.clearColor(.055,.075,.10,1);ready=true;draw();status.textContent='WebGL ativo: malha 3D com pesos por vértice e transformações ósseas executadas no vertex shader.';
+ }catch(e){ready=false;status.textContent='Rig 3D indisponível: '+e.message+' O rig 2D continua funcional.';}}
+ function draw(){if(!ready)return;gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);const p=window.AsterCharacterAnimator?.pose||{},root=matMul(translate(0,-.05,0),rotZ(Math.sin(angle)*.025)),aL=rad(Number(p.armL)||0),fL=rad(Number(p.foreL)||0),aR=rad(Number(p.armR)||0),fR=rad(Number(p.foreR)||0),lL=rad(Number(p.legL)||0),sL=rad(Number(p.shinL)||0),lR=rad(Number(p.legR)||0),sR=rad(Number(p.shinR)||0);const shL={x:-.58,y:.55},elL={x:-.8,y:-.18},shR={x:.58,y:.55},elR={x:.8,y:-.18},hipL={x:-.23,y:-.75},kneeL={x:-.23,y:-1.62},hipR={x:.23,y:-.75},kneeR={x:.23,y:-1.62};const upperL=matMul(root,around(shL.x,shL.y,aL)),elbowL=transformPoint(upperL,elL.x,elL.y),foreL=matMul(translate(elbowL.x,elbowL.y,0),matMul(rotZ(aL+fL),translate(-elL.x,-elL.y,0))),upperR=matMul(root,around(shR.x,shR.y,aR)),elbowR=transformPoint(upperR,elR.x,elR.y),foreR=matMul(translate(elbowR.x,elbowR.y,0),matMul(rotZ(aR+fR),translate(-elR.x,-elR.y,0))),thighL=matMul(root,around(hipL.x,hipL.y,lL)),kneeNowL=transformPoint(thighL,kneeL.x,kneeL.y),shinL=matMul(translate(kneeNowL.x,kneeNowL.y,0),matMul(rotZ(lL+sL),translate(-kneeL.x,-kneeL.y,0))),thighR=matMul(root,around(hipR.x,hipR.y,lR)),kneeNowR=transformPoint(thighR,kneeR.x,kneeR.y),shinR=matMul(translate(kneeNowR.x,kneeNowR.y,0),matMul(rotZ(lR+sR),translate(-kneeR.x,-kneeR.y,0))),head=matMul(root,around(0,.75,rad(Number(p.head)||0)));const bones=[root,upperL,foreL,upperR,foreR,thighL,shinL,thighR,shinR,head];bones.forEach((m,i)=>gl.uniformMatrix4fv(gl.getUniformLocation(program,'uBone'+i),false,m));const vp=matMul(perspective(Math.PI/4,canvas.width/canvas.height,.1,100),look());gl.uniformMatrix4fv(gl.getUniformLocation(program,'uMVP'),false,vp);gl.drawArrays(gl.TRIANGLES,0,buffers.count);}
+ function tick(){if(!ready)return;angle+=.025;draw();raf=requestAnimationFrame(tick);}function start(){if(!ready)init();if(ready){if(raf)cancelAnimationFrame(raf);tick();}}
+ $('aster-rig3d-init').addEventListener('click',start);$('aster-rig3d-pose').addEventListener('click',()=>{angle+=Math.PI/2;draw();});window.addEventListener('resize',()=>{if(ready)draw()});
+ window.AsterRig3D=Object.freeze({version:'1.0.0',get ready(){return ready},export(){return{schema:'aster-webgl-skin-v1',backend:'WebGL',vertexShader:'weighted-bone-matrices',bones:['root','upperArmLeft','forearmLeft','upperArmRight','forearmRight','thighLeft','shinLeft','thighRight','shinRight','head'],positions:meshData.p.slice(),weights:meshData.w.slice(),indices:meshData.i.slice(),vertexCount:meshData.p.length/3,weightCount:meshData.w.length/4,colors:meshData.c.slice()}},render(){if(!ready)init();draw();return ready},stop(){if(raf)cancelAnimationFrame(raf);raf=0}});
+ // Não iniciar automaticamente para poupar bateria e recursos em dispositivos móveis.
 })();
 </script>
 
