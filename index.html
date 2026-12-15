@@ -2219,11 +2219,14 @@ return {
             const engine=window.Aster3D;if(!engine||!Array.isArray(commands))return;
             for(const item of commands.slice(0,64)){const a=Array.isArray(item.args)?item.args:[];try{if(item.method==='add'&&['cube','sphere','plane'].includes(a[0]))engine.add(a[0]);else if(item.method==='setMaterial'&&typeof engine.setMaterial==='function')engine.setMaterial(a[0],a[1]||{});else if(item.method==='setLight'&&typeof engine.setLight==='function')engine.setLight(a[0]);else if(item.method==='setMorph'&&typeof engine.setMorph==='function')engine.setMorph(a[0]);else if(item.method==='play')engine.play();else if(item.method==='pause')engine.pause()}catch(e){throw new Error('Falha ao aplicar comando do motor 3D ('+item.method+'): '+(e.message||e))}}
         }
-        function drawK3DComposite(ctx, W, H, time) {
+        function drawK3DComposite(ctx, W, H, time, exportFrame = false) {
             const engine=window.Aster3D, canvas=document.getElementById('phase2-3d-canvas');
             if(!engine||!canvas||typeof engine.render!=='function')return false;
             try {
-                engine.beginExportFrame?.(W,H); engine.pause?.(); engine.render(time);
+                // A resolução ampliada só é necessária durante a exportação.
+                // A prévia preserva o tamanho normal do canvas WebGL para evitar pressão de GPU.
+                if(exportFrame) engine.beginExportFrame?.(W,H);
+                engine.pause?.(); engine.render(time);
                 // O quadro 3D entra no arquivo como janela composta em todos os frames.
                 const margin=Math.round(Math.min(W,H)*.035), boxW=Math.round(W*.38), boxH=Math.round(H*.38);
                 const x=W-boxW-margin, y=margin, radius=Math.max(12,Math.round(Math.min(W,H)*.018));
@@ -2241,7 +2244,7 @@ return {
             const frame = await S.sandbox.render(ts);
             applyKEngineCommands(frame.commands);
             try { ctx.drawImage(frame.bitmap,0,0,W,H); } finally { frame.bitmap.close?.(); }
-            drawK3DComposite(ctx,W,H,ts);
+            drawK3DComposite(ctx,W,H,ts,!preview);
             drawSubs(ctx, W, H, t, S);
             drawFollow(ctx, W, H, t, S.total, S.fo);
             if (preview && KP.guides) drawGuides(ctx, W, H);
