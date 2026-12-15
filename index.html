@@ -276,7 +276,7 @@
 
             <form id="form-model-j" onsubmit="event.preventDefault();" class="space-y-4 hidden"><p class="text-[11px] text-gray-400">Tudo o que você editar aqui muda a <b>capa</b> e o <b>post do feed</b> juntos (a revista dentro do post é a própria capa). Escolha abaixo qual das duas peças aparece e é baixada.</p><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Peça</label><select id="input-j-piece" onchange="updateGraphics()" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"><option value="capa">Capa do editorial (3:4)</option><option value="feed">Post do feed (4:5)</option></select></div><div class="grid grid-cols-2 gap-2"><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Número da edição</label><input type="number" id="input-j-ed" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="1" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Data</label><input type="date" id="input-j-date" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></div></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Selo acima do título</label><input type="text" id="input-j-kicker" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition uppercase"></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Título</label><textarea id="input-j-title" rows="2" oninput="updateGraphics()" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition text-sm"></textarea></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Resumo da capa</label><textarea id="input-j-dek" rows="3" oninput="updateGraphics()" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></textarea></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Resumo curto do post (vazio = usa o da capa)</label><textarea id="input-j-dekfeed" rows="2" oninput="updateGraphics()" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></textarea></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Texto do botão (post)</label><input type="text" id="input-j-cta" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition uppercase"></div><p class="text-[11px] text-gray-400">Rodapé: deixe em branco o que não quiser mostrar.</p><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Site</label><input type="text" id="input-j-site" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Instagram</label><input type="text" id="input-j-insta" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">X (Twitter)</label><input type="text" id="input-j-x" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></div><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">YouTube</label><input type="text" id="input-j-yt" oninput="updateGraphics()" onchange="updateGraphics()" placeholder="" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition"></div></form>
 
-            <form id="form-model-k" onsubmit="event.preventDefault();" class="space-y-4 hidden"><p class="text-[11px] text-gray-400">Cole aqui o código da animação que eu te passei. Depois use <b>▶ Prévia</b> e <b>⬇ Baixar vídeo</b> na seção "Vídeo animado". A cena toca em tela cheia, no formato escolhido (16:9 ou 9:16). A duração vem do próprio código.</p><label class="flex items-center justify-between text-xs text-gray-300"><span>Com efeitos de som</span><input type="checkbox" id="toggle-k-sound" checked onchange="updateGraphics()" class="w-4 h-4 accent-white"></label><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Código da cena</label><textarea id="input-k-code" rows="9" spellcheck="false" placeholder="Cole aqui o código da cena. A caixa começa vazia de propósito." oninput="updateGraphics()" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition" style="font-family:monospace;font-size:11px;white-space:pre"></textarea></div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="kPaste()" class="py-2 rounded-md border border-aster-border text-white text-xs font-semibold">📋 Colar código</button><button type="button" id="k-clear" onclick="kClear()" class="hidden py-2 rounded-md border border-aster-border text-white text-xs text-red-300">🗑 Apagar código</button></div><details class="rounded-lg border border-aster-border p-2"><summary class="text-xs text-gray-300 cursor-pointer">Exemplos prontos (opcional)</summary><div class="space-y-2 mt-2"><button type="button" onclick="loadDemo3d()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs font-semibold">Personagens, paralaxe e cidade (novo)</button><button type="button" onclick="loadDemo25D()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs font-semibold">Demonstração cinematográfica 2.5D (motor novo)</button><button type="button" onclick="loadFull()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs">Cena completa da LCA (2:14)</button><button type="button" onclick="loadExample()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs">Exemplo curto da LCA</button></div></details><details class="rounded-lg border border-aster-border p-2"><summary class="text-xs text-gray-300 cursor-pointer">API do motor 2.5D (novas funções)</summary><div class="mt-2 text-[11px] text-gray-400 space-y-2"><p><b class="text-gray-200">Composição:</b> T.stage(c,t,camadas,camera) organiza camadas por profundidade; cada camada aceita depth, parallax, opacity, x, y, scale, rotation, blur, shadow e draw(g,t).</p><p><b class="text-gray-200">Câmera:</b> T.camera(c,{x,y,zoom,rotation,shake,t},draw) aplica transformação cinematográfica.</p><p><b class="text-gray-200">Visual:</b> T.material(c,tipo,x,y,w,h,opções), T.light(c,x,y,raio,cor,intensidade), T.vignette(c,intensidade), T.grade(c,opções).</p><p><b class="text-gray-200">Movimento:</b> T.keyframes(t,[{t:0,x:0},{t:2,x:100}]), T.bezier(p0,p1,p2,p3,t), T.physics(t,opções).</p><p><b class="text-gray-200">Ambiente:</b> T.particles(c,t,{count,seed,color,size,speed,life}) usa semente determinística.</p><pre class="overflow-x-auto whitespace-pre text-[10px] text-gray-200 bg-black/40 p-2 rounded">T.stage(c, t, [
+            <form id="form-model-k" onsubmit="event.preventDefault();" class="space-y-4 hidden"><p class="text-[11px] text-gray-400">Cole aqui o código da animação que eu te passei. Depois use <b>▶ Prévia</b> e <b>⬇ Baixar vídeo</b> na seção "Vídeo animado". A cena toca em tela cheia, no formato escolhido (16:9 ou 9:16). A duração vem do próprio código.</p><label class="flex items-center justify-between text-xs text-gray-300"><span>Com efeitos de som</span><input type="checkbox" id="toggle-k-sound" checked onchange="updateGraphics()" class="w-4 h-4 accent-white"></label><div><label class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">Código da cena</label><textarea id="input-k-code" rows="9" spellcheck="false" placeholder="Cole aqui o código da cena. A caixa começa vazia de propósito." oninput="updateGraphics()" class="w-full bg-aster-black border border-aster-border rounded-md px-3 py-2 text-white text-xs focus:border-white focus:outline-none transition" style="font-family:monospace;font-size:11px;white-space:pre"></textarea></div><div class="grid grid-cols-2 gap-2"><button type="button" onclick="kPaste()" class="py-2 rounded-md border border-aster-border text-white text-xs font-semibold">📋 Colar código</button><button type="button" id="k-clear" onclick="kClear()" class="hidden py-2 rounded-md border border-aster-border text-white text-xs text-red-300">🗑 Apagar código</button></div><details class="rounded-lg border border-aster-border p-2"><summary class="text-xs text-gray-300 cursor-pointer">Exemplos prontos (opcional)</summary><div class="space-y-2 mt-2"><button type="button" onclick="loadDemo3d()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs font-semibold">Personagens, paralaxe e cidade (novo)</button><button type="button" onclick="loadDemo25D()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs font-semibold">Demonstração cinematográfica 2.5D (motor novo)</button><button type="button" onclick="loadDemoAdvanced()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs font-semibold">Demonstração integrada — personagens, cenário e direção</button><button type="button" onclick="loadFull()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs">Cena completa da LCA (2:14)</button><button type="button" onclick="loadExample()" class="w-full py-2 rounded-md border border-aster-border text-white text-xs">Exemplo curto da LCA</button></div></details><details class="rounded-lg border border-aster-border p-2"><summary class="text-xs text-gray-300 cursor-pointer">API do motor 2.5D (novas funções)</summary><div class="mt-2 text-[11px] text-gray-400 space-y-2"><p><b class="text-gray-200">Composição:</b> T.stage(c,t,camadas,camera) organiza camadas por profundidade; cada camada aceita depth, parallax, opacity, x, y, scale, rotation, blur, shadow e draw(g,t).</p><p><b class="text-gray-200">Câmera:</b> T.camera(c,{x,y,zoom,rotation,shake,t},draw) aplica transformação cinematográfica.</p><p><b class="text-gray-200">Visual:</b> T.material(c,tipo,x,y,w,h,opções), T.light(c,x,y,raio,cor,intensidade), T.vignette(c,intensidade), T.grade(c,opções).</p><p><b class="text-gray-200">Movimento:</b> T.keyframes(t,[{t:0,x:0},{t:2,x:100}]), T.bezier(p0,p1,p2,p3,t), T.physics(t,opções).</p><p><b class="text-gray-200">Ambiente:</b> T.particles(c,t,{count,seed,color,size,speed,life}) usa semente determinística.</p><p><b class="text-gray-200">Novos recursos 2.1:</b> T.rig(c,x,y,pose,opts), T.object(c,tipo,x,y,escala), T.environment(c,tipo,t,opts), T.node(props,children) e T.drawNode(c,node,t) para hierarquia; T.cameraPath(t,keyframes), T.cameraFollow(t,alvo,opts), T.spring(t,início,fim,opts), T.morph(c,pontosA,pontosB,p,opts), T.transition(c,t,início,duração,tipo,opts) e T.kineticText(c,texto,t,opts).</p><p><b class="text-gray-200">Direção e qualidade:</b> T.director({duration,static,layers,hasCharacter,title,objects}) retorna sugestões sem alterar a cena; T.analyze(cena) aponta possíveis problemas; T.quality('low|medium|high|ultra') retorna limites de qualidade. T.help() lista exemplos da API. Essas análises são baseadas nos metadados informados pelo código da cena.</p><pre class="overflow-x-auto whitespace-pre text-[10px] text-gray-200 bg-black/40 p-2 rounded">T.stage(c, t, [
   { depth: 4, parallax: .2, draw(g) { /* fundo */ } },
   { depth: 0, parallax: 1, draw(g) { /* primeiro plano */ } }
 ], T.keyframes(t, [
@@ -1233,6 +1233,47 @@ return {
   }
 };`;
         function loadDemo25D() { $('input-k-code').value = DEMO_25D; updateGraphics(); }
+        const DEMO_ADVANCED = `// ASTER MOTION CORE 2.1 — demonstração integrada
+const W=T.W,H=T.H;
+return {
+  duration: 14,
+  bg:'#18232c',
+  draw(c,t) {
+    const cam=T.cameraPath(t,[
+      {t:0,x:-60,y:0,zoom:1},
+      {t:6,x:0,y:-12,zoom:1.08},
+      {t:14,x:95,y:-20,zoom:1.18}
+    ]);
+    T.camera(c,cam,g=>{
+      T.environment(g,'cafeteria',t,{wall:'#d9d0c2',floor:'#82796d',accent:'#527c83'});
+      // Camadas de primeiro plano com sombra e materiais.
+      T.shadow(g,W*.5,H*.82, W*.28, H*.025,{opacity:.3,blur:18});
+      T.object(g,'table',W*.5,H*.76,1.35);
+      T.object(g,'cup',W*.32,H*.64,1.0,{color:'#9bc7d7'});
+      T.object(g,'apple',W*.67,H*.62,1.05,{color:'#c84b43'});
+      // Personagem articulado com movimento secundário derivado do tempo.
+      const walk=Math.sin(t*2.1);
+      T.rig(g,W*.78,H*.66,{
+        time:t, head:Math.sin(t*1.2)*.06,
+        armL:t>5&&t<9?-.9:-.18+walk*.08,
+        armR:.2+walk*.06, foreL:-.35,foreR:.2,
+        legL:walk*.16,legR:-walk*.16,
+        blink:Math.pow(Math.max(0,Math.sin(t*1.7)),28),
+        mouth:t>6&&t<10?.8:.2
+      },{scale:H>W?.78:1.0,shirt:'#397c91',pants:'#303a4b',skin:'#bd8268',hair:'#30231e'});
+      // Luz pontual e feixe atmosférico suave.
+      T.light(g,W*.16,H*.18,H*.42,'#ffe0a8',.22,{blend:'screen'});
+      T.volumetric(g,W*.18,H*.17,H*.42,H*.22,'#ffe9bf',.055,t,17);
+      T.particles(g,t,{count:55,seed:23,color:'#fff0d0',size:2.2,speed:8,life:8,opacity:.3,sway:1.2,swayAmount:15});
+      T.grade(g,{veil:.035,tint:'#233b50',vignette:.24});
+    });
+    T.kineticText(c,'UM AMBIENTE COM VIDA',t,{start:1,duration:1.1,mode:'rise',x:W/2,y:H*.12,size:H>W?35:48,color:'#fff'});
+    T.kineticText(c,'Personagem · materiais · câmera · atmosfera',t,{start:2.1,duration:1,mode:'letters',x:W/2,y:H*.18,size:H>W?18:25,color:'#e8d8b7',stagger:.025});
+    T.transition(c,t,0,.7,'fade',{color:'#111923'});
+    if(t>11) T.transition(c,t,11,1.2,'circle',{color:'#111923'});
+  }
+};`;
+        function loadDemoAdvanced() { $('input-k-code').value = DEMO_ADVANCED; updateGraphics(); }
         const LCA_EXAMPLE = "// CENA: LCA e a taxação (exemplo)\nconst C = T.col, B = T.brand, V = T.vertical;\nconst names = ['Investidor', 'Banco', 'Produtor', 'Consumidor'], icons = ['person', 'bank', 'farm', 'cart'];\nconst P = i => V ? [T.W * 0.34, T.H * (0.2 + 0.19 * i)] : [T.W * (0.14 + 0.24 * i), T.H * 0.46];\nconst S = V ? 150 : 170;                       // tamanho dos ícones\nconst OFF = V ? [110, 0] : [0, 105];           // desvio da seta de volta (juros)\n\nreturn {\n  duration: 26,\n  bg: B.bg,\n  sounds: [\n    { t: 2.0, s: 'pop' }, { t: 2.5, s: 'pop' }, { t: 3.0, s: 'pop' }, { t: 3.5, s: 'pop' },\n    { t: 4.5, s: 'whoosh' }, { t: 5.3, s: 'coin' }, { t: 6.5, s: 'whoosh' }, { t: 7.3, s: 'coin' },\n    { t: 8.0, s: 'whoosh' }, { t: 11.3, s: 'stamp' }, { t: 14.0, s: 'drop' }, { t: 16.5, s: 'ding' },\n    { t: 19.5, s: 'whoosh' }, { t: 20.4, s: 'pop' }, { t: 23.6, s: 'ding' }\n  ],\n  draw(c, t) {\n    const cap = (a, b, s) => {\n      const al = Math.min(T.prog(t, a, .4), 1 - T.prog(t, b - .4, .4)); if (al <= 0) return;\n      if (!V || s.length < 30) return T.text(c, s, T.W / 2, T.H * (V ? .89 : .9), { size: V ? 42 : 46, color: C.white, alpha: al });\n      const m = s.indexOf(' ', Math.floor(s.length / 2));                    // no vertical, quebra a legenda em duas linhas\n      T.text(c, s.slice(0, m), T.W / 2, T.H * .875, { size: 40, color: C.white, alpha: al });\n      T.text(c, s.slice(m + 1), T.W / 2, T.H * .875 + 54, { size: 40, color: C.white, alpha: al });\n    };\n    const arrow = (a, b, t0, color, off = [0, 0]) => {\n      const [x1, y1] = P(a), [x2, y2] = P(b), L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, m = S * 0.62;\n      if (t > t0) T.arrow(c, x1 + ux * m + off[0], y1 + uy * m + off[1], x2 - ux * m + off[0], y2 - uy * m + off[1], { color, width: 9, p: T.prog(t, t0, .9) });\n    };\n    const coin = (a, b, t0, off = [0, 0]) => {\n      const q = T.prog(t, t0, 1); if (q <= 0 || q >= 1) return;\n      const [x1, y1] = P(a), [x2, y2] = P(b); T.coin(c, T.lerp(x1, x2, q) + off[0], T.lerp(y1, y2, q) + off[1], 22);\n    };\n\n    // 1) título\n    const ta = T.prog(t, .2, .8) * (1 - T.prog(t, 1.6, .5));\n    T.text(c, 'E se a LCA for taxada?', T.W / 2, T.H * .45, { size: V ? 70 : 96, color: C.white, alpha: ta });\n    T.text(c, 'Quem paga a conta?', T.W / 2, T.H * .45 + 95, { size: V ? 40 : 46, color: B.accent, alpha: ta });\n\n    // 2) personagens\n    names.forEach((n, i) => {\n      const [x, y] = P(i), p = T.ease.back(T.prog(t, 2 + i * .5, .5)); if (p <= 0) return;\n      const dead = i === 0 && t > 14 && t < 16.5;\n      c.save(); c.translate(x, y); c.scale(p, p); c.translate(-x, -y);\n      T.icon(c, icons[i], x, y, S, dead ? C.grey : B.fg);\n      T.text(c, n, x + (V ? S * .75 : 0), y + (V ? 0 : S * .78), { size: 34, color: dead ? C.grey : B.fg, align: V ? 'left' : 'center' });\n      c.restore();\n    });\n\n    // 3) o dinheiro anda: investidor -> banco -> produtor, e volta com juros\n    arrow(0, 1, 4.5, B.accent); coin(0, 1, 5.2); cap(4.5, 8, 'O investidor compra a LCA…');\n    arrow(1, 2, 6.5, B.accent); coin(1, 2, 7.2); if (t > 6.5 && t < 8) cap(6.5, 8, '…e o banco financia o agronegócio');\n    arrow(1, 0, 8.0, C.green, OFF); coin(1, 0, 8.7, OFF); cap(8, 11, 'Depois devolve o dinheiro com juros');\n\n    // rendimento do investidor\n    let r = 10, rc = B.fg;\n    if (t > 11.4) { r = 10 - 2 * T.ease.out(T.prog(t, 11.4, 1)); rc = C.red; }\n    if (t > 16.5) { r = 8 + 2 * T.ease.out(T.prog(t, 16.5, 1.5)); rc = C.green; }\n    const [ix, iy] = P(0);\n    T.text(c, 'Rendimento ' + r.toFixed(1).replace('.', ',') + '%', V ? ix + S * .75 : ix, V ? iy + 52 : iy - S * .78, { size: 34, color: rc, alpha: T.prog(t, 8.6, .5), align: V ? 'left' : 'center' });\n\n    // 4) a taxa cai em cima do rendimento\n    if (t > 11) {\n      const mx = (P(0)[0] + P(1)[0]) / 2 + OFF[0], my = (P(0)[1] + P(1)[1]) / 2 + OFF[1];\n      const q = T.ease.back(T.prog(t, 11, .45)), sh = t > 11.4 && t < 11.8 ? Math.sin(t * 90) * 6 : 0;\n      c.save(); c.translate(mx + sh, my - (1 - q) * 420); c.rotate(-.12);\n      T.box(c, -110, -42, 220, 84, { fill: C.red, r: 12 }); T.text(c, 'TAXA 2%', 0, 2, { size: 44, color: '#fff' });\n      c.restore();\n    }\n    cap(11, 14, 'Taxar a LCA reduz o rendimento do investidor');\n    cap(14, 16.5, 'Sem atrativo, o investidor deixa de comprar');\n    if (t > 14 && t < 16.5) T.text(c, '✕', ix + (V ? 0 : 0), iy - S * .1, { size: 120, color: C.red, alpha: T.prog(t, 14, .3) });\n\n    // 5) o banco sobe os juros e repassa ao produtor\n    cap(16.5, 19.5, 'Para atrair o investidor, o banco paga mais…');\n    if (t > 17) {\n      const [px, py] = P(2), j = 12 + 2 * T.ease.out(T.prog(t, 17.2, 1.5));\n      T.text(c, 'Crédito ' + j.toFixed(1).replace('.', ',') + '%', V ? px + S * .75 : px, V ? py + 52 : py - S * .78, { size: 34, color: C.red, alpha: T.prog(t, 17, .5), align: V ? 'left' : 'center' });\n      arrow(1, 2, 17, C.red);\n    }\n\n    // 6) duas saídas para o produtor\n    if (t > 19.5) {\n      const [px, py] = P(2), [kx, ky] = P(3), bx = V ? T.W * .79 : px, by = V ? py : T.H * .17;\n      const q = T.prog(t, 19.5, .8);\n      T.arrow(c, px + (V ? S * .75 + 175 : 0), py - (V ? 0 : S * .55) - (V ? 0 : 50), T.lerp(px + (V ? S * .75 + 175 : 0), bx, q), T.lerp(py - (V ? 0 : S * .55) - (V ? 0 : 50), by + (V ? 0 : 60), q), { color: C.red, width: 8, p: 1 });\n      const bw = V ? 330 : 380; T.box(c, bx - bw / 2, by - 50, bw, 100, { stroke: C.red, r: 16, alpha: q }); T.text(c, 'Compra menos → oferta cai', bx, by, { size: V ? 24 : 30, color: C.white, alpha: q });\n      arrow(2, 3, 20.2, C.red);\n      const pr = 10 + T.ease.out(T.prog(t, 20.6, 1.2));\n      T.text(c, 'R$ ' + pr.toFixed(2).replace('.', ','), V ? kx + S * .75 : kx, V ? ky + 52 : ky - S * .78, { size: 38, color: C.red, alpha: T.prog(t, 20.4, .5), align: V ? 'left' : 'center' });\n    }\n    cap(19.5, 23, '…e o produtor compra menos ou repassa ao consumidor');\n\n    // 7) fecho\n    const fa = T.prog(t, 23.4, .8);\n    if (fa > 0) { T.box(c, 0, 0, T.W, T.H, { fill: B.bg, alpha: .85 * fa, r: 0 }); T.text(c, 'Quem paga a conta?', T.W / 2, T.H / 2, { size: V ? 76 : 110, color: B.accent, alpha: fa }); }\n  }\n};\n";
         const LCA_FULL = "// CENA: LCA e a taxação — encaixada na fala (2:14)\nconst C = T.col, B = T.brand, V = T.vertical, W = T.W, H = T.H;\nconst S = V ? 140 : 150;                                         // tamanho dos ícones\nconst lay = (n, i) => V ? [W * .34, H * (.2 + (.52 / (n - 1)) * i)]\n                        : [W * (.5 + (i - (n - 1) / 2) * (n === 3 ? .27 : .22)), H * .46];\nconst OFF = V ? [105, 0] : [0, 100];                             // desvio da seta de volta\nconst win = (t, a, b, fi = .5, fo = .5) => Math.min(T.prog(t, a, fi), 1 - T.prog(t, b - fo, fo));\n\nreturn {\n  duration: 134,\n  bg: B.bg,\n  sounds: [\n    { t: .3, s: 'whoosh' }, { t: 6, s: 'whoosh' }, { t: 13, s: 'pop' },\n    { t: 17.5, s: 'pop' }, { t: 19, s: 'pop' }, { t: 20, s: 'whoosh' }, { t: 23, s: 'whoosh' }, { t: 24, s: 'coin' },\n    { t: 27.5, s: 'pop' }, { t: 28.5, s: 'whoosh' }, { t: 35.2, s: 'pop' }, { t: 36.5, s: 'pop' }, { t: 38, s: 'pop' },\n    { t: 41.3, s: 'stamp' }, { t: 44, s: 'drop' }, { t: 50, s: 'tick' }, { t: 55, s: 'whoosh' }, { t: 63, s: 'ding' },\n    { t: 69, s: 'whoosh' }, { t: 80, s: 'drop' }, { t: 87.5, s: 'whoosh' }, { t: 89.5, s: 'pop' }, { t: 93, s: 'drop' },\n    { t: 100.5, s: 'pop' }, { t: 109.5, s: 'whoosh' }, { t: 111.5, s: 'pop' }, { t: 114, s: 'pop' }, { t: 117, s: 'pop' },\n    { t: 120, s: 'ding' }, { t: 128.5, s: 'stamp' }\n  ],\n  draw(c, t) {\n    const cap = (a, b, s) => {\n      const al = win(t, a, b, .4, .4); if (al <= 0) return;\n      if (!V || s.length < 30) return T.text(c, s, W / 2, H * (V ? .88 : .9), { size: V ? 40 : 44, color: C.white, alpha: al });\n      const m = s.indexOf(' ', Math.floor(s.length / 2));\n      T.text(c, s.slice(0, m), W / 2, H * .865, { size: 38, color: C.white, alpha: al });\n      T.text(c, s.slice(m + 1), W / 2, H * .865 + 52, { size: 38, color: C.white, alpha: al });\n    };\n    const node = (name, icon, x, y, p, col) => {\n      if (p <= 0) return; c.save(); c.translate(x, y); c.scale(p, p); c.translate(-x, -y);\n      T.icon(c, icon, x, y, S, col || B.fg);\n      T.text(c, name, x + (V ? S * .72 : 0), y + (V ? 0 : S * .78), { size: V ? 32 : 34, color: col || B.fg, align: V ? 'left' : 'center' });\n      c.restore();\n    };\n    const link = (A, Bp, t0, color, off = [0, 0], w = 9, dur = .9) => {\n      const [x1, y1] = A, [x2, y2] = Bp, L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L, m = S * .62;\n      if (t > t0) T.arrow(c, x1 + ux * m + off[0], y1 + uy * m + off[1], x2 - ux * m + off[0], y2 - uy * m + off[1], { color, width: w, p: T.prog(t, t0, dur) });\n    };\n    const run = (A, Bp, t0, off = [0, 0], dur = 1) => {\n      const q = T.prog(t, t0, dur); if (q <= 0 || q >= 1) return;\n      T.coin(c, T.lerp(A[0], Bp[0], q) + off[0], T.lerp(A[1], Bp[1], q) + off[1], 22);\n    };\n    const mid = (A, Bp, off = [0, 0]) => [(A[0] + Bp[0]) / 2 + off[0], (A[1] + Bp[1]) / 2 + off[1]];\n    const up = (x, y, n, col, s = 16) => { for (let k = 0; k < n; k++) { c.fillStyle = col; c.beginPath(); c.moveTo(x + k * s * 1.5 - (n - 1) * s * .75, y - s); c.lineTo(x + k * s * 1.5 - (n - 1) * s * .75 + s * .6, y + s * .4); c.lineTo(x + k * s * 1.5 - (n - 1) * s * .75 - s * .6, y + s * .4); c.closePath(); c.fill(); } };\n    const chip = (txt, x, y, a, col) => { const w = txt.length * 17 + 46; T.box(c, x - w / 2, y - 30, w, 60, { stroke: col, r: 30, alpha: a, width: 3 }); T.text(c, txt, x, y + 1, { size: 28, color: C.white, alpha: a }); };\n\n    // ===== 1) abertura (0–17) =====\n    let a = win(t, .2, 6, .7, .5);\n    if (a > 0) {\n      c.save(); c.globalAlpha = a;\n      T.text(c, 'LCI e LCA', W / 2, H * .36, { size: V ? 120 : 160, color: B.accent });\n      T.text(c, 'o governo volta a falar em taxar', W / 2, H * .36 + (V ? 130 : 160), { size: V ? 44 : 54, color: C.white });\n      T.text(c, 'ideia abandonada em meados de 2025', W / 2, H * .36 + (V ? 205 : 245), { size: V ? 34 : 38, color: C.grey, alpha: T.prog(t, 3, .6) });\n      c.restore();\n    }\n    a = win(t, 6.3, 13, .6, .5);\n    if (a > 0) { c.save(); c.globalAlpha = a; T.text(c, 'Quais as consequências', W / 2, H * .42, { size: V ? 66 : 88, color: C.white }); T.text(c, 'de taxar a LCA?', W / 2, H * .42 + (V ? 90 : 115), { size: V ? 66 : 88, color: B.accent }); c.restore(); }\n    a = win(t, 13.3, 17, .5, .5);\n    if (a > 0) { c.save(); c.globalAlpha = a; T.text(c, 'Vamos explicar', W / 2, H * .44, { size: V ? 70 : 96, color: C.white }); T.text(c, 'de forma simples', W / 2, H * .44 + (V ? 92 : 120), { size: V ? 70 : 96, color: B.accent }); c.restore(); }\n\n    // ===== 2–4) diagrama: investidor, banco, produtor (17–87) =====\n    const P = [lay(3, 0), lay(3, 1), lay(3, 2)], dg = win(t, 17, 87.2, .3, .9);\n    if (dg > 0) {\n      c.save(); c.globalAlpha = dg;\n      // título do conceito\n      T.text(c, 'LCA · Letra de Crédito do Agronegócio', W / 2, H * (V ? .09 : .12), { size: V ? 34 : 44, color: B.accent, alpha: T.prog(t, 17.3, .6) * (1 - T.prog(t, 28, .6)) });\n      const inv = t > 44 && t < 63 ? C.grey : B.fg;\n      node('Investidor', 'person', P[0][0], P[0][1], T.ease.back(T.prog(t, 17.5, .5)), inv);\n      node('Banco', 'bank', P[1][0], P[1][1], T.ease.back(T.prog(t, 19, .5)));\n      node('Produtor', 'farm', P[2][0], P[2][1], T.ease.back(T.prog(t, 27.5, .5)));\n      // compra da LCA e retorno com juros\n      link(P[0], P[1], 20, B.accent); run(P[0], P[1], 20.8);\n      cap(17.5, 23, 'Investidores compram a LCA');\n      link(P[1], P[0], 23, C.green, OFF); run(P[1], P[0], 24, OFF);\n      cap(23, 28, 'e recebem lucro depois, por causa dos juros');\n      link(P[1], P[2], 28.5, B.accent); run(P[1], P[2], 29.3); run(P[1], P[2], 31.3);\n      cap(28, 35, 'O banco empresta esse dinheiro ao agronegócio');\n      const cx = V ? W * .76 : P[2][0], cy = V ? P[2][1] : P[2][1] - S * 1.05;\n      ['Defensivos', 'Maquinário', 'Produção'].forEach((n, k) => { const p = T.ease.out(T.prog(t, 35.2 + k * 1.4, .4)); chip(n, V ? cx : cx, V ? cy + (k - 1) * 80 : cy - k * 74, p, B.accent); });\n      cap(35, 41, 'para comprar defensivos, máquinas ou investir na produção');\n\n      // imposto de 2,5%\n      if (t > 41) {\n        const [mx, my] = mid(P[0], P[1], OFF), q = T.ease.back(T.prog(t, 41, .45)), sh = t > 41.4 && t < 41.8 ? Math.sin(t * 90) * 6 : 0, hold = 1 - T.prog(t, 63, .5);\n        c.save(); c.globalAlpha *= hold; c.translate(mx + sh, my - (1 - q) * 420); c.rotate(-.12);\n        T.box(c, -150, -42, 300, 84, { fill: C.red, r: 12 }); T.text(c, 'IMPOSTO 2,5%', 0, 2, { size: 38, color: '#fff' });\n        c.restore();\n      }\n      cap(41, 50, 'E se o governo taxasse a LCA em 2,5%?');\n      // investidor pensa: melhor deixar pra lá\n      const th = win(t, 44.2, 50, .4, .5);\n      if (th > 0) { const bx = V ? P[0][0] + 330 : P[0][0], by = V ? P[0][1] - 30 : P[0][1] - S * 1.15; T.box(c, bx - 210, by - 38, 420, 76, { stroke: C.red, r: 22, alpha: th }); T.text(c, 'Melhor deixar pra lá', bx, by + 1, { size: 30, color: C.white, alpha: th }); }\n      // lucro do investidor (barra)\n      let g = 1; if (t > 50) g = 1 - .42 * T.ease.out(T.prog(t, 50, 1.2)); if (t > 63) g = .58 + .42 * T.ease.out(T.prog(t, 63, 2.5));\n      const gc = t > 50 && t < 63 ? C.red : C.green, gx = V ? P[0][0] + S * .72 : P[0][0] - 105, gy = V ? P[0][1] + 56 : P[0][1] + S * .78 + 42;\n      const ga = T.prog(t, 49.5, .5);\n      T.text(c, 'Lucro do investidor', gx + (V ? 0 : 105), gy - 28, { size: 24, color: C.grey, alpha: ga, align: V ? 'left' : 'center' });\n      T.box(c, gx, gy, 210, 20, { fill: '#2a2a2a', r: 10, alpha: ga }); T.box(c, gx, gy, 210 * g, 20, { fill: gc, r: 10, alpha: ga });\n      cap(50, 55, 'Eles pagariam imposto de renda sobre o lucro');\n      // bancos sobem os juros para atrair\n      if (t > 55) { link(P[1], P[0], 55, C.green, OFF, 15 + 3 * Math.sin(t * 6), .8); run(P[1], P[0], 57, OFF, .9); run(P[1], P[0], 59, OFF, .9); const [jx, jy] = mid(P[0], P[1], [OFF[0] * 1.9, OFF[1] * 1.9]); T.text(c, 'juros ↑', jx, jy, { size: 34, color: C.green, alpha: T.prog(t, 56, .5) * (1 - T.prog(t, 66, .6)) }); }\n      cap(55, 63, 'Os bancos teriam que subir os juros para atrair o investidor');\n      cap(63, 69, 'e aumentar o lucro deles');\n      // bancos repassam: juros do empréstimo\n      if (t > 69) { link(P[1], P[2], 69, C.red, [0, 0], 15 + 3 * Math.sin(t * 6), .8); const [jx, jy] = mid(P[1], P[2], V ? [150, 0] : [0, -60]); T.text(c, 'juros ↑', jx, jy, { size: 34, color: C.red, alpha: T.prog(t, 70, .5) }); run(P[1], P[2], 71, [0, 0], .9); run(P[1], P[2], 73.5, [0, 0], .9); }\n      cap(69, 80, 'Para não perder, o banco também sobe os juros ao emprestar');\n      if (t > 80) T.text(c, 'Crédito mais caro', V ? P[2][0] + S * .72 : P[2][0], V ? P[2][1] + 56 : P[2][1] + S * .78 + 40, { size: 30, color: C.red, alpha: T.prog(t, 80, .5), align: V ? 'left' : 'center' });\n      cap(80, 87, 'e o empreendedor passa a pagar juros mais altos');\n      c.restore();\n    }\n\n    // ===== 5) duas consequências (87–109) =====\n    const cs = win(t, 87.5, 109, .6, .8);\n    if (cs > 0) {\n      c.save(); c.globalAlpha = cs;\n      T.text(c, 'Duas consequências', W / 2, H * .13, { size: V ? 56 : 66, color: B.accent });\n      const bw = W * (V ? .78 : .56), bx = W / 2 - bw / 2;\n      const y1 = H * (V ? .3 : .34), p1 = T.prog(t, 89.5, .5);\n      T.text(c, '1ª  Menos empréstimos, menos oferta', W / 2, y1, { size: V ? 38 : 46, color: C.white, alpha: p1 });\n      let o = 1 - .45 * T.ease.out(T.prog(t, 93, 4));\n      T.text(c, 'Oferta de alimentos', bx, y1 + 62, { size: 28, color: C.grey, alpha: p1, align: 'left' });\n      T.box(c, bx, y1 + 90, bw, 28, { fill: '#2a2a2a', r: 14, alpha: p1 }); T.box(c, bx, y1 + 90, bw * o, 28, { fill: C.red, r: 14, alpha: p1 });\n      cap(89, 100, 'Primeira: os produtores pegam menos empréstimo e a oferta cai');\n      const y2 = H * (V ? .58 : .62), p2 = T.prog(t, 100.5, .5);\n      T.text(c, '2ª  Quem empresta, produz mais caro', W / 2, y2, { size: V ? 38 : 46, color: C.white, alpha: p2 });\n      let k = .5 + .5 * T.ease.out(T.prog(t, 102, 4));\n      T.text(c, 'Custo de produção', bx, y2 + 62, { size: 28, color: C.grey, alpha: p2, align: 'left' });\n      T.box(c, bx, y2 + 90, bw, 28, { fill: '#2a2a2a', r: 14, alpha: p2 }); T.box(c, bx, y2 + 90, bw * k, 28, { fill: C.red, r: 14, alpha: p2 });\n      cap(100, 109, 'Segunda: pegam o financiamento e a produção fica mais cara');\n      c.restore();\n    }\n\n    // ===== 6) a conta chega ao consumidor (109–128) =====\n    const ch = win(t, 109.4, 128, .6, .8);\n    if (ch > 0) {\n      c.save(); c.globalAlpha = ch;\n      const Q = [lay(4, 0), lay(4, 1), lay(4, 2), lay(4, 3)], nm = ['Produtor', 'Distribuidora', 'Revendedor', 'Consumidor'], ic = ['farm', 'truck', 'store', 'cart'];\n      T.text(c, 'O custo extra vai sendo repassado', W / 2, H * (V ? .09 : .13), { size: V ? 40 : 52, color: B.accent });\n      nm.forEach((n, i) => node(n, ic[i], Q[i][0], Q[i][1], T.ease.back(T.prog(t, 109.6 + (i === 0 ? 0 : 1.6 + i * 2.2), .5))));\n      for (let i = 0; i < 3; i++) { const s0 = 113.5 + i * 2.8; link(Q[i], Q[i + 1], s0, C.red, [0, 0], 11, .9); run(Q[i], Q[i + 1], s0 + .3, [0, 0], 1.1); }\n      Q.forEach((p, i) => { const s0 = 111 + i * 3; const al = T.prog(t, s0, .5); if (al > 0) { c.save(); c.globalAlpha *= al; up(V ? p[0] + S * .72 + 40 : p[0], V ? p[1] + 50 : p[1] - S * .75, i + 1, C.red); c.restore(); } });\n      T.text(c, 'paga mais caro', Q[3][0] + (V ? S * .72 : 0), Q[3][1] + (V ? 100 : S * .78 + 44), { size: 30, color: C.red, alpha: T.prog(t, 121, .6), align: V ? 'left' : 'center' });\n      cap(109.5, 120, 'Eles repassam o valor a mais ao longo da cadeia');\n      cap(120, 128, 'Sem medir as consequências para a economia…');\n      c.restore();\n    }\n\n    // ===== 7) fecho (128–134) =====\n    const fa = T.prog(t, 128.4, .7);\n    if (fa > 0) {\n      c.save(); c.globalAlpha = fa;\n      T.text(c, 'Um ato impensado', W / 2, H * .43, { size: V ? 78 : 110, color: C.white });\n      T.text(c, 'pode custar caro a todos', W / 2, H * .43 + (V ? 100 : 135), { size: V ? 54 : 74, color: B.accent });\n      c.restore();\n    }\n  }\n};\n";
         function loadFull() { $('input-k-code').value = LCA_FULL; updateGraphics(); }
@@ -1432,7 +1473,7 @@ return {
                 c.restore();
             };
             T.particles = (c, t, opts = {}) => {
-                const count = Math.max(0, Math.min(2000, Math.floor(opts.count ?? 36))), seed = opts.seed ?? 17;
+                const budget = opts.quality ? T.quality(opts.quality).particles : 2000, count = Math.max(0, Math.min(2000, budget, Math.floor(opts.count ?? 36))), seed = opts.seed ?? 17;
                 const rand = T.rng(seed), duration = Math.max(.01, opts.duration || 5), life = Math.max(.01, opts.life || duration);
                 const width = opts.width || W, height = opts.height || H, ox = opts.x || 0, oy = opts.y || 0;
                 c.save(); c.globalCompositeOperation = opts.blend || 'source-over';
@@ -1471,10 +1512,246 @@ return {
                 const r = Math.hypot(W, H) * .72, g = c.createRadialGradient(W / 2, H / 2, r * .25, W / 2, H / 2, r);
                 g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, rgba(color, clamp(amount))); c.save(); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
             };
+
             T.grade = (c, opts = {}) => {
                 const alpha = clamp(opts.veil ?? 0, 0, 1); if (alpha) { c.save(); c.globalAlpha = alpha; c.fillStyle = opts.tint || '#15243a'; c.fillRect(0, 0, W, H); c.restore(); }
                 if (opts.vignette) T.vignette(c, opts.vignette);
             };
+
+            // Aster Motion Core 2 — sistemas adicionais determinísticos para o Modelo K.
+            // Todas as funções abaixo dependem exclusivamente do tempo "t" recebido pelo draw(c,t).
+            T.quality = (level = 'high') => ({
+                low:    { particles: 80, shadow: 0.35, blur: 0, glow: 0.45, grain: 0, samples: 1 },
+                medium: { particles: 220, shadow: 0.65, blur: 2, glow: 0.7, grain: 0.025, samples: 1 },
+                high:   { particles: 600, shadow: 1, blur: 5, glow: 1, grain: 0.045, samples: 1 },
+                ultra:  { particles: 1200, shadow: 1.25, blur: 9, glow: 1.2, grain: 0.065, samples: 2 }
+            }[level] || { particles: 600, shadow: 1, blur: 5, glow: 1, grain: 0.045, samples: 1 });
+            T.spring = (t, from, to, opts = {}) => {
+                const start = Number(opts.start) || 0, dt = Math.max(0, t - start);
+                const mass = Math.max(.01, Number(opts.mass) || 1), stiffness = Math.max(.01, Number(opts.stiffness) || 120);
+                const damping = Math.max(0, Number(opts.damping) || 18), w0 = Math.sqrt(stiffness / mass), z = damping / (2 * Math.sqrt(stiffness * mass));
+                let q;
+                if (z < 1) { const wd = w0 * Math.sqrt(1 - z*z); q = 1 - Math.exp(-z*w0*dt) * (Math.cos(wd*dt) + (z*w0/wd)*Math.sin(wd*dt)); }
+                else if (z === 1) q = 1 - Math.exp(-w0*dt) * (1 + w0*dt);
+                else { const r1 = -w0*(z-Math.sqrt(z*z-1)), r2 = -w0*(z+Math.sqrt(z*z-1)); q = 1 - (r2*Math.exp(r1*dt)-r1*Math.exp(r2*dt))/(r2-r1); }
+                return lerp(from, to, clamp(q, -2, 2));
+            };
+            T.cameraPath = (t, keys, opts = {}) => {
+                const k = T.keyframes(t, keys, opts.easing || ease.inOut);
+                return { x: k.x || 0, y: k.y || 0, zoom: k.zoom || 1, rotation: k.rotation || 0, shake: k.shake || 0, cx: k.cx ?? W/2, cy: k.cy ?? H/2 };
+            };
+            T.cameraFollow = (t, target, opts = {}) => {
+                const p = typeof target === 'function' ? target(t) : target || {};
+                const smooth = clamp(opts.smooth ?? .16, 0, 1);
+                return { x: (Number(p.x)||0) - W/2 + (Number(opts.offsetX)||0), y: (Number(p.y)||0) - H/2 + (Number(opts.offsetY)||0), zoom: Number(opts.zoom)||1, rotation: Number(opts.rotation)||0, shake: Number(opts.shake)||0, smooth };
+            };
+            T.node = (props = {}, children = []) => ({
+                id: props.id || '', x: Number(props.x)||0, y: Number(props.y)||0, rotation: Number(props.rotation)||0,
+                scaleX: Number(props.scaleX ?? props.scale ?? 1), scaleY: Number(props.scaleY ?? props.scale ?? 1),
+                opacity: clamp(props.opacity == null ? 1 : Number(props.opacity), 0, 1),
+                depth: Number(props.depth)||0, pivotX: Number(props.pivotX)||0, pivotY: Number(props.pivotY)||0,
+                visible: props.visible !== false, draw: props.draw, children: Array.isArray(children) ? children : []
+            });
+            T.drawNode = (c, node, t) => {
+                if (!node || node.visible === false) return;
+                c.save(); c.translate(node.x||0, node.y||0); c.rotate(node.rotation||0); c.scale(node.scaleX??1, node.scaleY??1);
+                c.globalAlpha *= clamp(node.opacity == null ? 1 : node.opacity, 0, 1);
+                c.translate(-(node.pivotX||0), -(node.pivotY||0));
+                if (typeof node.draw === 'function') node.draw(c, t, node);
+                (node.children || []).forEach(ch => T.drawNode(c, ch, t));
+                c.restore();
+            };
+            T.shadow = (c, x, y, rx, ry, opts = {}) => {
+                c.save(); c.globalAlpha *= clamp(opts.opacity ?? .28, 0, 1); c.fillStyle = opts.color || '#000';
+                c.filter = 'blur(' + clamp(opts.blur ?? 12, 0, 40) + 'px)';
+                c.beginPath(); c.ellipse(x, y, Math.max(1,rx), Math.max(1,ry), 0, 0, Math.PI*2); c.fill(); c.restore();
+            };
+            T.directionalLight = (c, angle = -Math.PI/4, intensity = .25, color = '#fff1cf', opts = {}) => {
+                const len = Math.hypot(W,H), x = W/2 + Math.cos(angle)*len, y = H/2 + Math.sin(angle)*len;
+                c.save(); c.globalCompositeOperation = opts.blend || 'screen'; c.globalAlpha *= clamp(intensity,0,1);
+                const g = c.createLinearGradient(W/2-Math.cos(angle)*len, H/2-Math.sin(angle)*len, x, y);
+                g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, color); c.fillStyle = g; c.fillRect(0,0,W,H); c.restore();
+            };
+            T.volumetric = (c, x, y, length, width, color = '#fff1cf', alpha = .12, t = 0, seed = 4) => {
+                const r = T.rng(seed), wobble = Math.sin(t*0.7+seed)*width*.08;
+                c.save(); c.globalAlpha *= clamp(alpha,0,.5); c.fillStyle = color;
+                c.beginPath(); c.moveTo(x-width/2,y); c.lineTo(x+width/2,y); c.lineTo(x+length+wobble,y+length*1.4); c.lineTo(x-length+wobble,y+length*1.4); c.closePath(); c.fill();
+                c.restore();
+            };
+            T.material = ((base) => (c, type, x, y, w, h, opts = {}) => {
+                if (type === 'skin') type = 'fabric';
+                if (type === 'liquid') {
+                    c.save(); c.shadowColor = opts.shadowColor || 'rgba(0,0,0,.2)'; c.shadowBlur = opts.shadowBlur ?? 8;
+                    c.fillStyle = opts.color || 'rgba(70,160,220,.65)'; c.beginPath(); c.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2); c.fill();
+                    c.shadowBlur = 0; c.strokeStyle = opts.highlight || 'rgba(255,255,255,.7)'; c.lineWidth = Math.max(2,w*.025);
+                    c.beginPath(); c.arc(x+w*.38,y+h*.34,Math.min(w,h)*.24,Math.PI*1.1,Math.PI*1.8); c.stroke(); c.restore(); return;
+                }
+                if (type === 'cardboard') type = 'paper';
+                return base(c, type, x, y, w, h, opts);
+            })(T.material);
+            T.morph = (c, from, to, p, opts = {}) => {
+                if (!Array.isArray(from) || !Array.isArray(to) || from.length < 2 || to.length < 2) return;
+                const n = Math.max(from.length, to.length), sample = (arr, i) => arr[Math.min(arr.length-1, Math.floor(i*arr.length/n))];
+                const q = ease.inOut(clamp(p)); c.save(); c.globalAlpha *= opts.opacity ?? 1;
+                c.beginPath();
+                for (let i=0;i<n;i++) { const a=sample(from,i), b=sample(to,i), x=lerp(a.x,b.x,q), y=lerp(a.y,b.y,q); i ? c.lineTo(x,y) : c.moveTo(x,y); }
+                c.closePath(); if (opts.fill !== false) { c.fillStyle = opts.fill || brand.accent; c.fill(); }
+                if (opts.stroke) { c.strokeStyle=opts.stroke; c.lineWidth=opts.lineWidth||3; c.stroke(); } c.restore();
+            };
+            T.transition = (c, t, start, duration, type = 'fade', opts = {}) => {
+                const p = clamp((t-start)/Math.max(.001,duration)), q = ease.inOut(p);
+                if (type === 'fade') { c.save(); c.globalAlpha = 1-q; c.fillStyle=opts.color||'#000'; c.fillRect(0,0,W,H); c.restore(); }
+                else if (type === 'wipe') { c.save(); c.fillStyle=opts.color||'#000'; c.fillRect(0,0,W*(1-q),H); c.restore(); }
+                else if (type === 'circle') { c.save(); c.fillStyle=opts.color||'#000'; c.beginPath(); c.arc(W/2,H/2,Math.max(W,H)*(1-q),0,Math.PI*2); c.fill(); c.restore(); }
+                else if (type === 'blur') { c.save(); c.globalAlpha=1-q; c.filter='blur('+(opts.maxBlur||24)+'px)'; c.fillStyle=opts.color||'#000'; c.fillRect(0,0,W,H); c.restore(); }
+                return p;
+            };
+            T.kineticText = (c, text, t, opts = {}) => {
+                const start=Number(opts.start)||0, duration=Math.max(.05,Number(opts.duration)||.8), p=clamp((t-start)/duration);
+                const mode=opts.mode||'rise', q=(opts.easing||ease.out)(p), x=Number(opts.x??W/2), y=Number(opts.y??H/2);
+                c.save(); c.globalAlpha *= q; c.fillStyle=opts.color||'#fff'; c.textAlign=opts.align||'center'; c.textBaseline='middle';
+                c.font=`${opts.weight||800} ${opts.size||64}px ${opts.font||'Montserrat, sans-serif'}`;
+                if (mode==='letters') {
+                    const chars=Array.from(String(text)), total=chars.length, gap=opts.gap??0, widths=chars.map(ch=>c.measureText(ch).width+gap), all=widths.reduce((a,b)=>a+b,0);
+                    let xx=x-all/2; chars.forEach((ch,i)=>{ const a=clamp((t-start-i*(opts.stagger??.045))/duration); c.globalAlpha=q*a; c.fillText(ch,xx+widths[i]/2,y+(1-ease.out(a))*(opts.distance||38)); xx+=widths[i]; });
+                } else {
+                    const dy=mode==='rise'?(1-q)*(opts.distance||70):0, sc=mode==='zoom'?.65+.35*q:1;
+                    c.translate(x,y+dy); c.scale(sc,sc); c.fillText(String(text),0,0);
+                }
+                c.restore();
+            };
+            T.rig = (c, x, y, pose = {}, opts = {}) => {
+                const s=Number(opts.scale)||1, skin=opts.skin||'#d99b75', shirt=opts.shirt||'#4777a8', pants=opts.pants||'#303c52';
+                const head=Number(pose.head)||0, armL=Number(pose.armL??-.24), armR=Number(pose.armR??.24);
+                const foreL=Number(pose.foreL??-.18), foreR=Number(pose.foreR??.18);
+                const legL=Number(pose.legL??-.06), legR=Number(pose.legR??.06);
+                const shinL=Number(pose.shinL??0), shinR=Number(pose.shinR??0);
+                const blink=clamp(pose.blink??0,0,1), mouth=clamp(pose.mouth??.25,0,1);
+                const breathe=Math.sin((Number(pose.time)||0)*2.4)*2;
+                const bone=(a,b,r,color)=>{ c.save(); c.strokeStyle=color; c.lineWidth=r*2; c.lineCap='round'; c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.stroke(); c.fillStyle=color; c.beginPath(); c.arc(a.x,a.y,r,0,Math.PI*2); c.fill(); c.restore(); };
+                const joint=(x0,y0,len,angle)=>({x:x0+Math.sin(angle)*len,y:y0+Math.cos(angle)*len});
+                c.save(); c.translate(x,y); c.scale(s,s);
+                T.shadow(c,0,157,58,12,{opacity:.2,blur:8});
+                // Pernas com articulação no quadril e no joelho.
+                [-1,1].forEach((side,i)=>{
+                    const hip={x:side*17,y:48}, a=i===0?legL:legR, knee=joint(hip.x,hip.y,51,a);
+                    const b=a+(i===0?shinL:shinR), ankle=joint(knee.x,knee.y,48,b);
+                    bone(hip,knee,13,pants); bone(knee,ankle,10,pants);
+                    c.fillStyle='#17191d'; c.beginPath(); c.ellipse(ankle.x+side*9,ankle.y+5,23,9,0,0,Math.PI*2); c.fill();
+                });
+                // Braços em dois segmentos: ombro -> cotovelo -> pulso -> mão.
+                [-1,1].forEach((side,i)=>{
+                    const shoulder={x:side*38,y:-24+breathe*.25}, a=i===0?armL:armR, elbow=joint(shoulder.x,shoulder.y,42,a);
+                    const f=a+(i===0?foreL:foreR), wrist=joint(elbow.x,elbow.y,39,f);
+                    bone(shoulder,elbow,12,shirt); bone(elbow,wrist,9,shirt);
+                    c.fillStyle=skin; c.beginPath(); c.arc(wrist.x,wrist.y,8,0,Math.PI*2); c.fill();
+                    c.fillStyle=shirt; c.beginPath(); c.arc(elbow.x,elbow.y,10,0,Math.PI*2); c.fill();
+                });
+                // Tronco e pescoço.
+                c.fillStyle=skin; c.fillRect(-9,-39,18,25);
+                c.fillStyle=shirt; c.beginPath(); c.roundRect(-43,-25+breathe,86,91,23); c.fill();
+                c.globalAlpha*=.2; c.fillStyle='#fff'; c.beginPath(); c.moveTo(-24,-16+breathe); c.lineTo(0,-20+breathe); c.lineTo(22,-16+breathe); c.lineTo(0,8+breathe); c.closePath(); c.fill(); c.globalAlpha/=.2;
+                // Cabeça, olhos, sobrancelhas e boca.
+                c.save(); c.translate(0,-69+head);
+                c.fillStyle=skin; c.beginPath(); c.arc(0,0,39,0,Math.PI*2); c.fill();
+                c.fillStyle=opts.hair||'#33251f'; c.beginPath(); c.arc(0,-9,40,Math.PI,Math.PI*2); c.lineTo(38,4); c.quadraticCurveTo(0,-4,-38,4); c.fill();
+                c.fillStyle='#fff'; c.beginPath(); c.ellipse(-13,0,7,Math.max(1,7*(1-blink)),0,0,Math.PI*2); c.ellipse(13,0,7,Math.max(1,7*(1-blink)),0,0,Math.PI*2); c.fill();
+                c.fillStyle='#252525'; c.beginPath(); c.arc(-13,0,3,0,Math.PI*2); c.arc(13,0,3,0,Math.PI*2); c.fill();
+                c.strokeStyle='#5a352e'; c.lineWidth=2.5; c.beginPath(); c.moveTo(-20,-12); c.lineTo(-7,-14); c.moveTo(7,-14); c.lineTo(20,-12); c.stroke();
+                c.strokeStyle='#8d4d45'; c.lineWidth=3; c.beginPath(); c.arc(0,14,9*mouth,0,Math.PI); c.stroke();
+                c.restore(); c.restore();
+            };
+            T.object = (c, kind, x, y, scale = 1, opts = {}) => {
+                c.save(); c.translate(x,y); c.scale(scale,scale);
+                const fill=opts.color||'#c28b52', edge=opts.edge||'rgba(0,0,0,.25)';
+                if (kind==='apple') {
+                    c.fillStyle=fill; c.beginPath(); c.moveTo(0,-20); c.bezierCurveTo(-54,-58,-65,15,-28,45); c.quadraticCurveTo(0,62,28,45); c.bezierCurveTo(65,15,54,-58,0,-20); c.fill();
+                    c.strokeStyle=edge; c.lineWidth=3; c.stroke(); c.strokeStyle='#5d7d36'; c.lineWidth=7; c.beginPath(); c.moveTo(0,-22); c.lineTo(8,-42); c.stroke();
+                    T.glow(c,-18,-5,22,'#fff',.22);
+                } else if (kind==='bottle') {
+                    T.material(c,opts.material||'plastic',-25,-60,50,120,{color:fill,shade:opts.shade||'#6d9fb5',radius:13});
+                    c.fillStyle='#d9d9d9'; c.fillRect(-13,-75,26,18); c.fillStyle='rgba(255,255,255,.4)'; c.fillRect(-16,-45,7,72);
+                } else if (kind==='cup') {
+                    c.fillStyle=fill; c.beginPath(); c.moveTo(-32,-35); c.lineTo(32,-35); c.lineTo(24,40); c.quadraticCurveTo(0,50,-24,40); c.closePath(); c.fill(); c.strokeStyle='rgba(255,255,255,.6)'; c.lineWidth=4; c.stroke();
+                    c.beginPath(); c.ellipse(0,-35,32,8,0,0,7); c.stroke();
+                } else if (kind==='table') {
+                    T.material(c,'wood',-95,-12,190,22,{radius:7}); c.fillStyle='#755034'; c.fillRect(-78,10,13,92); c.fillRect(65,10,13,92);
+                } else if (kind==='chair') {
+                    T.material(c,'wood',-35,-20,70,16,{radius:5}); T.material(c,'wood',-35,-95,70,65,{radius:6}); c.fillStyle='#755034'; c.fillRect(-28,-4,9,80); c.fillRect(19,-4,9,80);
+                } else if (kind==='lamp') {
+                    c.strokeStyle='#777'; c.lineWidth=8; c.beginPath(); c.moveTo(0,20); c.lineTo(0,-35); c.stroke(); c.fillStyle=fill; c.beginPath(); c.moveTo(-35,-35); c.lineTo(35,-35); c.lineTo(18,-65); c.lineTo(-18,-65); c.closePath(); c.fill(); T.light(c,0,-30,110,opts.lightColor||'#ffe6a8',opts.intensity||.5);
+                } else if (kind==='door') {
+                    T.material(c,'wood',-42,-100,84,200,{radius:4}); T.circle(c,25,0,5,{fill:'#d7b45a'});
+                } else if (kind==='machine') {
+                    T.material(c,'metal',-75,-60,150,120,{radius:12}); c.fillStyle='#222'; c.fillRect(-55,-40,110,48); T.light(c,35,30,25,'#50d9a4',.8);
+                }
+                c.restore();
+            };
+            T.environment = (c, kind = 'cafeteria', t = 0, opts = {}) => {
+                const floor=opts.floor||'#77716a', wall=opts.wall||'#d6d0c4', accent=opts.accent||'#477c8a';
+                c.save(); c.fillStyle=wall; c.fillRect(0,0,W,H*.68);
+                c.fillStyle=floor; c.beginPath(); c.moveTo(0,H*.68); c.lineTo(W,H*.68); c.lineTo(W,H); c.lineTo(0,H); c.closePath(); c.fill();
+                c.strokeStyle='rgba(0,0,0,.12)'; c.lineWidth=2;
+                for(let i=0;i<8;i++){ const y=H*.68+(H*.32)*i/8; c.beginPath(); c.moveTo(0,y); c.lineTo(W,y); c.stroke(); }
+                const win=(x,y,w,h)=>{ c.fillStyle='#8eb9ca'; c.fillRect(x,y,w,h); c.strokeStyle='#f4f0e8'; c.lineWidth=12; c.strokeRect(x,y,w,h); c.strokeStyle='rgba(255,255,255,.7)'; c.lineWidth=4; c.beginPath(); c.moveTo(x+w/2,y); c.lineTo(x+w/2,y+h); c.moveTo(x,y+h/2); c.lineTo(x+w,y+h/2); c.stroke(); };
+                if(kind==='cafeteria'||kind==='classroom'){ for(let i=0;i<3;i++) win(W*.12+i*W*.25,H*.12,W*.17,H*.26); }
+                if(kind==='factory'){ for(let i=0;i<5;i++){ T.material(c,'metal',W*.08+i*W*.18,H*.3,W*.12,H*.3,{radius:8}); c.fillStyle='#292f35'; c.fillRect(W*.1+i*W*.18,H*.38,W*.08,H*.12); } }
+                if(kind==='kitchen'){ T.material(c,'metal',W*.08,H*.42,W*.84,H*.18,{radius:8}); for(let i=0;i<4;i++) T.object(c,'lamp',W*(.16+i*.22),H*.18,.8,{intensity:.18}); }
+                if(kind==='cafeteria'){ T.material(c,'metal',W*.68,H*.43,W*.24,H*.16,{radius:10,color:accent}); T.text(c,'SERVIR',W*.8,H*.49,{size:24,color:'#fff'}); }
+                for(let i=0;i<(kind==='classroom'?4:3);i++){ const x=W*(.18+i*.31), y=H*.77; T.shadow(c,x,y+H*.07,90,18); T.object(c,'table',x,y,.75); }
+                T.directionalLight(c,-Math.PI/4,.13,'#fff0d6'); T.vignette(c,.18);
+                c.restore();
+            };
+            T.walkPose = (t, opts = {}) => {
+                const phase=(Number(t)||0)*(Number(opts.speed)||2.4)+(Number(opts.phase)||0), a=Math.sin(phase)*(Number(opts.amplitude)||.34);
+                return {time:t,legL:a,legR:-a,shinL:Math.max(0,-a)*.7,shinR:Math.max(0,a)*.7,armL:-a*.72,armR:a*.72,foreL:-.12,foreR:.12,head:Math.sin(phase*2)*.025};
+            };
+            T.blink = (t, opts = {}) => {
+                const period=Math.max(.5,Number(opts.period)||3.6), duration=Math.max(.04,Number(opts.duration)||.13), phase=((Number(t)||0)+(Number(opts.offset)||0))%period;
+                const d=Math.min(phase,Math.abs(phase-period));
+                return clamp(1-d/duration,0,1);
+            };
+            T.director = (scene = {}) => {
+                const duration=Math.max(0,Number(scene.duration)||0), objects=Array.isArray(scene.objects)?scene.objects:[];
+                const suggestions=[];
+                if(duration>3 && scene.static===true) suggestions.push({type:'camera',priority:'medium',message:'Considere uma aproximação lenta para reduzir a sensação de quadro parado.',safe:true});
+                if(scene.layers>=3) suggestions.push({type:'parallax',priority:'medium',message:'Aplique velocidades de paralaxe diferentes às camadas.',safe:true});
+                if(scene.hasCharacter) suggestions.push({type:'secondary-motion',priority:'low',message:'Considere respiração, piscadas e pequenos movimentos de cabeça.',safe:true});
+                if(scene.title) suggestions.push({type:'typography',priority:'low',message:'Use entrada tipográfica escalonada, mantendo o texto original.',safe:true});
+                if(objects.some(o=>o && o.important && o.opacity===0)) suggestions.push({type:'visibility',priority:'high',message:'Há um objeto importante invisível.',safe:false});
+                const camera = duration>3 && scene.static===true ? [{t:0,x:0,y:0,zoom:1},{t:duration,x:0,y:0,zoom:1.08}] : [{t:0,x:0,y:0,zoom:1}];
+                return { suggestions, duration, plan:{camera,parallax:scene.layers>=3,secondaryMotion:!!scene.hasCharacter,cinematicGrade:scene.style==='cinematic'}, narrativeChanged:false, autoApplied:false };
+            };
+            T.directorRender = (c, t, scene, draw) => {
+                if(typeof draw!=='function') throw new TypeError('T.directorRender exige uma função de desenho.');
+                const plan=T.director(scene), cam=T.cameraPath(t,plan.plan.camera);
+                T.camera(c,{...cam,t},g=>draw(g,t,plan));
+                if(plan.plan.cinematicGrade) T.grade(c,{veil:.035,tint:'#20354b',vignette:.2});
+                return plan;
+            };
+            T.analyze = (scene = {}) => {
+                const issues=[], objects=Array.isArray(scene.objects)?scene.objects:[];
+                objects.forEach((o,i)=>{ if(!o) return; if(Number.isFinite(o.x)&& (o.x < -W*.1 || o.x > W*1.1)) issues.push({severity:'warning',code:'OUT_OF_FRAME',object:i,message:'Objeto possivelmente fora do enquadramento.'}); if(o.important&&o.opacity===0) issues.push({severity:'error',code:'HIDDEN_IMPORTANT',object:i,message:'Elemento importante está invisível.'}); if(o.text && o.fontSize && o.fontSize<14) issues.push({severity:'warning',code:'SMALL_TEXT',object:i,message:'Texto pode ficar ilegível na resolução final.'}); });
+                if(scene.duration>0 && scene.motion===false && scene.duration>8) issues.push({severity:'info',code:'STATIC_SCENE',message:'Cena longa sem movimento declarado.'});
+                if((scene.particleCount||0)>T.quality(scene.quality||'high').particles) issues.push({severity:'warning',code:'PARTICLE_BUDGET',message:'Quantidade de partículas acima do orçamento de qualidade.'});
+                return { ok:!issues.some(x=>x.severity==='error'), issues, checked:objects.length };
+            };
+            T.preset = {
+                camera: { establishing:{x:0,y:0,zoom:1}, pushIn:{x:0,y:0,zoom:1.18}, closeUp:{x:0,y:0,zoom:1.45}, handheld:{x:0,y:0,zoom:1.02,shake:3} },
+                style: { editorial:{contrast:1.08,saturation:.88,vignette:.22}, educational:{contrast:1,saturation:1,vignette:.08}, cinematic:{contrast:1.16,saturation:.92,vignette:.3} }
+            };
+            T.apiVersion = '2.1.0';
+            T.capabilities = ['cameraPath','cameraFollow','sceneGraph','rig','objectLibrary','proceduralEnvironment','materials','lighting','particles','deterministicPhysics','morph','transitions','kineticTypography','directorSuggestions','qualityAnalyzer','qualityPresets'];
+            T.help = () => ({
+                cameraPath:'T.camera(c, T.cameraPath(t, [{t:0,x:0,y:0,zoom:1},{t:4,x:120,y:0,zoom:1.2}]), draw)',
+                character:'T.rig(c, x, y, {armL:-.7,armR:.3,blink:0,mouth:.4}, {scale:1})',
+                object:'T.object(c, "apple"|"bottle"|"cup"|"table"|"chair"|"lamp"|"door"|"machine", x, y, scale)',
+                environment:'T.environment(c, "cafeteria"|"classroom"|"kitchen"|"factory", t)',
+                motion:'T.spring(t, 0, 1, {start:0,stiffness:120,damping:18})',
+                quality:'T.quality("low"|"medium"|"high"|"ultra")',
+                checks:'T.analyze({duration:10,objects:[{x:100,important:true}]}), T.directorRender(c,t,scene,draw)',
+                cycles:'T.walkPose(t), T.blink(t,{period:3.6,duration:.13})'
+            });
 
             return T;
         }
